@@ -1,0 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:roost/data/database/app_database.dart';
+import 'package:roost/data/repositories/listing_repository.dart';
+
+/// 应用用的数据库；测试里换成内存数据库。
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase.defaults();
+  ref.onDispose(database.close);
+  return database;
+});
+
+final listingRepositoryProvider = Provider<ListingRepository>(
+  (ref) => ListingRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// 全部房源，最近更新的在前。
+final listingsProvider = StreamProvider<List<Listing>>(
+  (ref) => ref.watch(listingRepositoryProvider).watchListings(),
+);
+
+/// 全部分组，按名称排序。
+final groupsProvider = StreamProvider<List<Group>>(
+  (ref) => ref.watch(listingRepositoryProvider).watchGroups(),
+);

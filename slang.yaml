@@ -1,0 +1,7 @@
+# slang 的文案代码由 dart run slang 生成，不走 build_runner：
+# slang_build_runner 与 build_runner 2.17 依赖的 build 版本不兼容。
+base_locale: zh
+input_directory: lib/i18n
+output_directory: lib/i18n
+output_file_name: strings.g.dart
+timestamp: false

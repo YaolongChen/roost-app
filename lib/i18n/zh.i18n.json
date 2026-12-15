@@ -1,0 +1,101 @@
+{
+  "app": {
+    "title": "Roost"
+  },
+  "nav": {
+    "listings": "房源",
+    "settings": "设置"
+  },
+  "listingsPage": {
+    "title": "房源",
+    "listTab": "房源列表",
+    "groupsTab": "分组列表",
+    "empty": "还没有房源",
+    "groupsEmpty": "还没有分组",
+    "loadFailed": "加载失败"
+  },
+  "settingsPage": {
+    "title": "设置"
+  },
+  "enums": {
+    "rentalType": {
+      "whole": "整租",
+      "shared": "合租",
+      "studio": "开间"
+    },
+    "landlordType": {
+      "individual": "个人房东",
+      "sublessor": "二房东",
+      "agency": "中介",
+      "apartmentBrand": "公寓品牌"
+    },
+    "viewingStatus": {
+      "toView": "待看",
+      "viewed": "已看",
+      "considering": "考虑中",
+      "rejected": "已淘汰",
+      "signed": "已签约"
+    },
+    "orientation": {
+      "east": "东",
+      "south": "南",
+      "west": "西",
+      "north": "北",
+      "southeast": "东南",
+      "northeast": "东北",
+      "southwest": "西南",
+      "northwest": "西北"
+    },
+    "decorationLevel": {
+      "bare": "毛坯",
+      "simple": "简装",
+      "refined": "精装"
+    },
+    "balcony": {
+      "none": "无",
+      "enclosed": "封闭",
+      "open": "开放"
+    },
+    "kitchenType": {
+      "independent": "独立",
+      "openPlan": "开放式",
+      "shared": "共用",
+      "none": "无"
+    },
+    "bathroomType": {
+      "independent": "独立",
+      "shared": "共用",
+      "none": "无"
+    },
+    "billingMethod": {
+      "residential": "民用",
+      "commercial": "商用",
+      "monthlyFlat": "包月",
+      "perPerson": "按人头",
+      "other": "其他"
+    },
+    "feePeriod": {
+      "monthly": "每月",
+      "quarterly": "每季",
+      "yearly": "每年",
+      "oneTime": "一次性"
+    },
+    "agencyFeeType": {
+      "amount": "金额",
+      "ratio": "比例"
+    },
+    "mediaKind": {
+      "photo": "照片",
+      "video": "视频",
+      "floorPlan": "户型草图"
+    },
+    "spaceTag": {
+      "livingRoom": "客厅",
+      "bedroom": "卧室",
+      "kitchen": "厨房",
+      "bathroom": "卫生间",
+      "balcony": "阳台",
+      "exterior": "外观"
+    }
+  }
+}
