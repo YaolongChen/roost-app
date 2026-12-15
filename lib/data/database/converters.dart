@@ -4,125 +4,141 @@ import 'package:drift/drift.dart';
 import 'package:roost/domain/listing_enums.dart';
 
 /// 固定取值一律以中文标签文本存进 TEXT 列，导出文件因此保持可读。
+abstract class LabeledEnumConverter<T extends LabeledEnum>
+    extends TypeConverter<T, String> {
+  const LabeledEnumConverter();
 
-class RentalTypeConverter extends TypeConverter<RentalType, String> {
+  /// 这个取值类型的全部成员。
+  List<T> get values;
+
+  /// 读到未知标签时用来称呼这个取值类型。
+  String get enumName;
+
+  @override
+  String toSql(T value) => value.label;
+
+  @override
+  T fromSql(String fromDb) => parseLabeledEnum(values, fromDb, enumName);
+}
+
+class RentalTypeConverter extends LabeledEnumConverter<RentalType> {
   const RentalTypeConverter();
 
   @override
-  String toSql(RentalType value) => value.label;
+  List<RentalType> get values => RentalType.values;
 
   @override
-  RentalType fromSql(String fromDb) => RentalType.fromLabel(fromDb);
+  String get enumName => '出租类型';
 }
 
-class LandlordTypeConverter extends TypeConverter<LandlordType, String> {
+class LandlordTypeConverter extends LabeledEnumConverter<LandlordType> {
   const LandlordTypeConverter();
 
   @override
-  String toSql(LandlordType value) => value.label;
+  List<LandlordType> get values => LandlordType.values;
 
   @override
-  LandlordType fromSql(String fromDb) => LandlordType.fromLabel(fromDb);
+  String get enumName => '房东类型';
 }
 
-class ViewingStatusConverter extends TypeConverter<ViewingStatus, String> {
+class ViewingStatusConverter extends LabeledEnumConverter<ViewingStatus> {
   const ViewingStatusConverter();
 
   @override
-  String toSql(ViewingStatus value) => value.label;
+  List<ViewingStatus> get values => ViewingStatus.values;
 
   @override
-  ViewingStatus fromSql(String fromDb) => ViewingStatus.fromLabel(fromDb);
+  String get enumName => '看房状态';
 }
 
-class OrientationConverter extends TypeConverter<Orientation, String> {
+class OrientationConverter extends LabeledEnumConverter<Orientation> {
   const OrientationConverter();
 
   @override
-  String toSql(Orientation value) => value.label;
+  List<Orientation> get values => Orientation.values;
 
   @override
-  Orientation fromSql(String fromDb) => Orientation.fromLabel(fromDb);
+  String get enumName => '朝向';
 }
 
-class DecorationLevelConverter extends TypeConverter<DecorationLevel, String> {
+class DecorationLevelConverter extends LabeledEnumConverter<DecorationLevel> {
   const DecorationLevelConverter();
 
   @override
-  String toSql(DecorationLevel value) => value.label;
+  List<DecorationLevel> get values => DecorationLevel.values;
 
   @override
-  DecorationLevel fromSql(String fromDb) => DecorationLevel.fromLabel(fromDb);
+  String get enumName => '装修程度';
 }
 
-class BalconyConverter extends TypeConverter<Balcony, String> {
+class BalconyConverter extends LabeledEnumConverter<Balcony> {
   const BalconyConverter();
 
   @override
-  String toSql(Balcony value) => value.label;
+  List<Balcony> get values => Balcony.values;
 
   @override
-  Balcony fromSql(String fromDb) => Balcony.fromLabel(fromDb);
+  String get enumName => '阳台';
 }
 
-class KitchenTypeConverter extends TypeConverter<KitchenType, String> {
+class KitchenTypeConverter extends LabeledEnumConverter<KitchenType> {
   const KitchenTypeConverter();
 
   @override
-  String toSql(KitchenType value) => value.label;
+  List<KitchenType> get values => KitchenType.values;
 
   @override
-  KitchenType fromSql(String fromDb) => KitchenType.fromLabel(fromDb);
+  String get enumName => '厨房';
 }
 
-class BathroomTypeConverter extends TypeConverter<BathroomType, String> {
+class BathroomTypeConverter extends LabeledEnumConverter<BathroomType> {
   const BathroomTypeConverter();
 
   @override
-  String toSql(BathroomType value) => value.label;
+  List<BathroomType> get values => BathroomType.values;
 
   @override
-  BathroomType fromSql(String fromDb) => BathroomType.fromLabel(fromDb);
+  String get enumName => '卫生间类型';
 }
 
-class BillingMethodConverter extends TypeConverter<BillingMethod, String> {
+class BillingMethodConverter extends LabeledEnumConverter<BillingMethod> {
   const BillingMethodConverter();
 
   @override
-  String toSql(BillingMethod value) => value.label;
+  List<BillingMethod> get values => BillingMethod.values;
 
   @override
-  BillingMethod fromSql(String fromDb) => BillingMethod.fromLabel(fromDb);
+  String get enumName => '计费方式';
 }
 
-class FeePeriodConverter extends TypeConverter<FeePeriod, String> {
+class FeePeriodConverter extends LabeledEnumConverter<FeePeriod> {
   const FeePeriodConverter();
 
   @override
-  String toSql(FeePeriod value) => value.label;
+  List<FeePeriod> get values => FeePeriod.values;
 
   @override
-  FeePeriod fromSql(String fromDb) => FeePeriod.fromLabel(fromDb);
+  String get enumName => '费用周期';
 }
 
-class AgencyFeeTypeConverter extends TypeConverter<AgencyFeeType, String> {
+class AgencyFeeTypeConverter extends LabeledEnumConverter<AgencyFeeType> {
   const AgencyFeeTypeConverter();
 
   @override
-  String toSql(AgencyFeeType value) => value.label;
+  List<AgencyFeeType> get values => AgencyFeeType.values;
 
   @override
-  AgencyFeeType fromSql(String fromDb) => AgencyFeeType.fromLabel(fromDb);
+  String get enumName => '中介费类型';
 }
 
-class MediaKindConverter extends TypeConverter<MediaKind, String> {
+class MediaKindConverter extends LabeledEnumConverter<MediaKind> {
   const MediaKindConverter();
 
   @override
-  String toSql(MediaKind value) => value.label;
+  List<MediaKind> get values => MediaKind.values;
 
   @override
-  MediaKind fromSql(String fromDb) => MediaKind.fromLabel(fromDb);
+  String get enumName => '媒体类型';
 }
 
 /// 照片的空间标签可以多选，以 JSON 数组的形式存进一个 TEXT 列。

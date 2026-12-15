@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:roost/data/database/converters.dart';
+import 'package:roost/domain/listing_enums.dart';
 
 /// 房源主表：除名称外的标量字段都可空。
 class Listings extends Table {
@@ -18,7 +19,9 @@ class Listings extends Table {
       text().nullable().map(rentalTypeConverter)();
   TextColumn get landlordType =>
       text().nullable().map(landlordTypeConverter)();
-  TextColumn get viewingStatus => text().map(const ViewingStatusConverter())();
+  TextColumn get viewingStatus => text()
+      .map(const ViewingStatusConverter())
+      .clientDefault(() => ViewingStatus.toView.label)();
   DateTimeColumn get viewingDate => dateTime().nullable()();
   TextColumn get landlordName => text().nullable()();
   TextColumn get landlordPhone => text().nullable()();
@@ -114,7 +117,7 @@ class ListingAppliances extends Table {
       integer().references(Listings, #id, onDelete: KeyAction.cascade)();
   IntColumn get position => integer()();
   TextColumn get name => text()();
-  IntColumn get quantity => integer()();
+  IntColumn get quantity => integer().clientDefault(() => 1)();
 }
 
 /// 优点清单：逐条短句。

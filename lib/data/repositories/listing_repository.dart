@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/domain/listing_enums.dart';
 
@@ -252,6 +253,8 @@ class ListingRepository {
     if (name.isEmpty) {
       throw ArgumentError.value(draft.name, 'name', '房源名称不能为空');
     }
+    _checkLocation(draft);
+    _checkRanges(draft);
     _checkMedia(draft.media);
 
     return _db.transaction(() async {
@@ -511,7 +514,7 @@ class ListingRepository {
               listingId: listingId,
               position: i,
               name: appliance.name,
-              quantity: appliance.quantity,
+              quantity: Value(appliance.quantity),
             ),
           );
     }
@@ -571,7 +574,46 @@ class ListingRepository {
     }
   }
 
-  /// 封面只能是照片，且一条房源最多一张封面。
+  /// 地址只来自定位：没有经纬度就没有地址；经纬度必须成对出现。
+  void _checkLocation(ListingDraft draft) {
+    final hasAddress =
+        draft.address != null && draft.address!.trim().isNotEmpty;
+    final hasLongitude = draft.longitude != null;
+    final hasLatitude = draft.latitude != null;
+
+    if (hasLongitude != hasLatitude) {
+      throw ArgumentError('经度和纬度必须同时有或同时没有');
+    }
+    if (hasAddress && !hasLongitude) {
+      throw ArgumentError('地址只来自定位：没有经纬度时地址必须为空');
+    }
+  }
+
+  /// 等级是 1 到 5，综合评分是 1 到 10。
+  void _checkRanges(ListingDraft draft) {
+    final levels = <String, int?>{
+      '采光白天': draft.daylightDayLevel,
+      '采光夜间': draft.daylightNightLevel,
+      '噪音白天': draft.noiseDayLevel,
+      '噪音夜间': draft.noiseNightLevel,
+      '卫生状况': draft.hygieneLevel,
+      '水压': draft.waterPressureLevel,
+      '排水': draft.drainageLevel,
+    };
+    for (final entry in levels.entries) {
+      final level = entry.value;
+      if (level != null && (level < 1 || level > 5)) {
+        throw ArgumentError('${entry.key}的等级必须是 1 到 5');
+      }
+    }
+
+    final rating = draft.overallRating;
+    if (rating != null && (rating < 1 || rating > 10)) {
+      throw ArgumentError('综合评分必须是 1 到 10');
+    }
+  }
+
+  /// 封面只能是照片，一条房源最多一张封面；媒体文件只存相对路径。
   void _checkMedia(List<MediaDraft> media) {
     final covers = media.where((item) => item.isCover).toList();
     if (covers.length > 1) {
@@ -581,6 +623,24 @@ class ListingRepository {
       if (cover.kind != MediaKind.photo) {
         throw ArgumentError('只有照片能当封面');
       }
+    }
+
+    for (final item in media) {
+      _checkRelativePath(item.relativePath);
+      final thumbnail = item.thumbnailRelativePath;
+      if (thumbnail != null) {
+        _checkRelativePath(thumbnail);
+      }
+    }
+  }
+
+  void _checkRelativePath(String path) {
+    final isAbsolute =
+        p.isAbsolute(path) ||
+        p.posix.isAbsolute(path) ||
+        p.windows.isAbsolute(path);
+    if (path.trim().isEmpty || isAbsolute) {
+      throw ArgumentError('媒体文件只存相对路径：$path');
     }
   }
 }

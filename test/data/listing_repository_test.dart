@@ -459,4 +459,135 @@ void main() {
     expect(() => repository.createGroup('海淀'), throwsA(anything));
     expect(await repository.getGroups(), hasLength(1));
   });
+
+  test('保存时记下创建时间和更新时间，再次保存只动更新时间', () async {
+    final id = await repository.saveListing(ListingDraft(name: '时间戳'));
+    final first = (await repository.getListing(id))!.listing;
+
+    await repository.saveListing(ListingDraft(id: id, name: '改个名'));
+    final second = (await repository.getListing(id))!.listing;
+
+    expect(second.createdAt, first.createdAt);
+    expect(second.updatedAt.isBefore(first.updatedAt), isFalse);
+  });
+
+  test('新建的分组记下创建时间', () async {
+    final id = await repository.createGroup('海淀');
+
+    final group = (await repository.getGroups()).single;
+
+    expect(group.id, id);
+    expect(group.createdAt, isNotNull);
+  });
+
+  test('直接写库时看房状态默认待看、家电数量默认 1', () async {
+    final now = DateTime(2026, 3, 14);
+    final listingId = await db
+        .into(db.listings)
+        .insert(
+          ListingsCompanion.insert(name: '直接写库', createdAt: now, updatedAt: now),
+        );
+    await db
+        .into(db.listingAppliances)
+        .insert(
+          ListingAppliancesCompanion.insert(
+            listingId: listingId,
+            position: 0,
+            name: '空调',
+          ),
+        );
+
+    final detail = (await repository.getListing(listingId))!;
+
+    expect(detail.listing.viewingStatus, ViewingStatus.toView);
+    expect(detail.appliances.single.quantity, 1);
+  });
+
+  test('地址只来自定位：没有经纬度时不能有地址，经纬度必须成对', () async {
+    expect(
+      () => repository.saveListing(
+        ListingDraft(name: '手填地址', address: '北京市海淀区中关村大街 1 号'),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => repository.saveListing(
+        ListingDraft(name: '半个坐标', longitude: 116.3168),
+      ),
+      throwsArgumentError,
+    );
+
+    // 定位成功但地址没回填：坐标留下，地址为空。
+    final id = await repository.saveListing(
+      ListingDraft(name: '未取得地址', longitude: 116.3168, latitude: 39.9839),
+    );
+
+    final listing = (await repository.getListing(id))!.listing;
+    expect(listing.address, isNull);
+    expect(listing.longitude, 116.3168);
+    expect(listing.latitude, 39.9839);
+  });
+
+  test('等级必须是 1 到 5，综合评分必须是 1 到 10', () async {
+    expect(
+      () => repository.saveListing(
+        ListingDraft(name: '等级越界', noiseNightLevel: 6),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => repository.saveListing(
+        ListingDraft(name: '等级越界', hygieneLevel: 0),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => repository.saveListing(
+        ListingDraft(name: '评分越界', overallRating: 11),
+      ),
+      throwsArgumentError,
+    );
+
+    final id = await repository.saveListing(
+      ListingDraft(name: '边界值', noiseNightLevel: 5, overallRating: 10),
+    );
+
+    final listing = (await repository.getListing(id))!.listing;
+    expect(listing.noiseNightLevel, 5);
+    expect(listing.overallRating, 10);
+  });
+
+  test('媒体文件只存相对路径', () async {
+    for (final absolute in ['/data/user/0/a.jpg', 'C:\\media\\a.jpg', '  ']) {
+      expect(
+        () => repository.saveListing(
+          ListingDraft(
+            name: '绝对路径',
+            media: [
+              MediaDraft(kind: MediaKind.photo, relativePath: absolute),
+            ],
+          ),
+        ),
+        throwsArgumentError,
+      );
+    }
+
+    expect(
+      () => repository.saveListing(
+        ListingDraft(
+          name: '缩略图是绝对路径',
+          media: [
+            MediaDraft(
+              kind: MediaKind.video,
+              relativePath: 'media/a.mp4',
+              thumbnailRelativePath: '/data/user/0/thumb.jpg',
+            ),
+          ],
+        ),
+      ),
+      throwsArgumentError,
+    );
+
+    expect(await db.select(db.mediaItems).get(), isEmpty);
+  });
 }

@@ -132,7 +132,8 @@ class $ListingsTable extends Listings with TableInfo<$ListingsTable, Listing> {
     aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    clientDefault: () => ViewingStatus.toView.label,
   ).withConverter<ViewingStatus>($ListingsTable.$converterviewingStatus);
   static const VerificationMeta _viewingDateMeta = const VerificationMeta(
     'viewingDate',
@@ -3000,7 +3001,7 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     this.fullAddressText = const Value.absent(),
     this.rentalType = const Value.absent(),
     this.landlordType = const Value.absent(),
-    required ViewingStatus viewingStatus,
+    this.viewingStatus = const Value.absent(),
     this.viewingDate = const Value.absent(),
     this.landlordName = const Value.absent(),
     this.landlordPhone = const Value.absent(),
@@ -3055,8 +3056,7 @@ class ListingsCompanion extends UpdateCompanion<Listing> {
     this.overallRating = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       viewingStatus = Value(viewingStatus);
+       updatedAt = Value(updatedAt);
   static Insertable<Listing> custom({
     Expression<int>? id,
     Expression<String>? name,
@@ -4475,7 +4475,8 @@ class $ListingAppliancesTable extends ListingAppliances
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    clientDefault: () => 1,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -4529,8 +4530,6 @@ class $ListingAppliancesTable extends ListingAppliances
         _quantityMeta,
         quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
       );
-    } else if (isInserting) {
-      context.missing(_quantityMeta);
     }
     return context;
   }
@@ -4696,11 +4695,10 @@ class ListingAppliancesCompanion extends UpdateCompanion<ListingAppliance> {
     required int listingId,
     required int position,
     required String name,
-    required int quantity,
+    this.quantity = const Value.absent(),
   }) : listingId = Value(listingId),
        position = Value(position),
-       name = Value(name),
-       quantity = Value(quantity);
+       name = Value(name);
   static Insertable<ListingAppliance> custom({
     Expression<int>? id,
     Expression<int>? listingId,
@@ -6558,7 +6556,7 @@ typedef $$ListingsTableCreateCompanionBuilder = ListingsCompanion Function({
   Value<String?> fullAddressText,
   Value<RentalType?> rentalType,
   Value<LandlordType?> landlordType,
-  required ViewingStatus viewingStatus,
+  Value<ViewingStatus> viewingStatus,
   Value<DateTime?> viewingDate,
   Value<String?> landlordName,
   Value<String?> landlordPhone,
@@ -8340,7 +8338,7 @@ class $$ListingsTableTableManager
                 Value<String?> fullAddressText = const Value.absent(),
                 Value<RentalType?> rentalType = const Value.absent(),
                 Value<LandlordType?> landlordType = const Value.absent(),
-                required ViewingStatus viewingStatus,
+                Value<ViewingStatus> viewingStatus = const Value.absent(),
                 Value<DateTime?> viewingDate = const Value.absent(),
                 Value<String?> landlordName = const Value.absent(),
                 Value<String?> landlordPhone = const Value.absent(),
@@ -9322,7 +9320,7 @@ typedef $$ListingAppliancesTableCreateCompanionBuilder =
       required int listingId,
       required int position,
       required String name,
-      required int quantity,
+      Value<int> quantity,
     });
 typedef $$ListingAppliancesTableUpdateCompanionBuilder =
     ListingAppliancesCompanion Function({
@@ -9566,7 +9564,7 @@ class $$ListingAppliancesTableTableManager
                 required int listingId,
                 required int position,
                 required String name,
-                required int quantity,
+                Value<int> quantity = const Value.absent(),
               }) => ListingAppliancesCompanion.insert(
                 id: id,
                 listingId: listingId,
