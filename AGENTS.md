@@ -1,0 +1,13 @@
+## Agent skills
+
+### Issue tracker
+
+票据和 spec 是 `.scratch/<功能>/` 下的本地 Markdown 文件。见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+沿用默认的五个 triage 角色标签。见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单上下文：根目录 `GLOSSARY.md` + `docs/adr/`。见 `docs/agents/domain.md`。
