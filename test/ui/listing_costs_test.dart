@@ -152,24 +152,24 @@ void main() {
 
   testWidgets('详情页显示月均总成本和首月总支出', (tester) async {
     final app = await pumpRoostApp(tester);
-    await tester.runAsync(
-      () => ListingRepository(app.database).saveListing(
-        ListingDraft(
-          name: '完整费用',
-          monthlyRent: 5200,
-          depositMonths: 2,
-          paymentCycleMonths: 3,
-          waterMonthlyEstimate: 60,
-          electricityMonthlyEstimate: 180,
-          agencyFeeType: AgencyFeeType.ratio,
-          agencyFeeValue: 0.5,
-          extraFees: [
-            ExtraFeeDraft(name: '物业费', amount: 180, period: FeePeriod.monthly),
-            ExtraFeeDraft(name: '网费', amount: 300, period: FeePeriod.quarterly),
-            ExtraFeeDraft(name: '取暖费', amount: 2400, period: FeePeriod.yearly),
-            ExtraFeeDraft(name: '宽带初装', amount: 300, period: FeePeriod.oneTime),
-          ],
-        ),
+    await saveListingForTest(
+      tester,
+      ListingRepository(app.database),
+      ListingDraft(
+        name: '完整费用',
+        monthlyRent: 5200,
+        depositMonths: 2,
+        paymentCycleMonths: 3,
+        waterMonthlyEstimate: 60,
+        electricityMonthlyEstimate: 180,
+        agencyFeeType: AgencyFeeType.ratio,
+        agencyFeeValue: 0.5,
+        extraFees: [
+          ExtraFeeDraft(name: '物业费', amount: 180, period: FeePeriod.monthly),
+          ExtraFeeDraft(name: '网费', amount: 300, period: FeePeriod.quarterly),
+          ExtraFeeDraft(name: '取暖费', amount: 2400, period: FeePeriod.yearly),
+          ExtraFeeDraft(name: '宽带初装', amount: 300, period: FeePeriod.oneTime),
+        ],
       ),
     );
     await tester.pumpAndSettle();
@@ -186,13 +186,11 @@ void main() {
   testWidgets('缺必需输入时显示无法计算并注明缺哪一项，缺水电估算时标未含水电', (tester) async {
     final app = await pumpRoostApp(tester);
     final repository = ListingRepository(app.database);
-    Future<void> save(ListingDraft draft) async {
-      await tester.runAsync(() => repository.saveListing(draft));
-      await tester.pump();
-    }
 
-    await save(ListingDraft(name: '缺月租'));
-    await save(
+    await saveListingForTest(tester, repository, ListingDraft(name: '缺月租'));
+    await saveListingForTest(
+      tester,
+      repository,
       ListingDraft(
         name: '未含水电',
         monthlyRent: 3000,
@@ -201,7 +199,9 @@ void main() {
         waterMonthlyEstimate: 60,
       ),
     );
-    await save(
+    await saveListingForTest(
+      tester,
+      repository,
       ListingDraft(
         name: '固定费用不全',
         monthlyRent: 3000,
