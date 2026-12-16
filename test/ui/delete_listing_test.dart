@@ -17,9 +17,9 @@ void main() {
   testWidgets('删除前弹确认，取消后房源还在列表里', (tester) async {
     final app = await pumpRoostApp(tester);
     await tester.runAsync(
-      () => ListingRepository(
-        app.database,
-      ).saveListing(ListingDraft(name: '阳光里两居')),
+      () =>
+          ListingRepository(app.database)
+              .saveListing(ListingDraft(name: '阳光里两居')),
     );
     await tester.pumpAndSettle();
 
@@ -87,7 +87,9 @@ void main() {
         listing: await repository.getListing(deletedId),
         pros: await app.database.select(app.database.listingPros).get(),
         cons: await app.database.select(app.database.listingCons).get(),
-        extraFees: await app.database.select(app.database.listingExtraFees).get(),
+        extraFees: await app.database
+            .select(app.database.listingExtraFees)
+            .get(),
         sources: await app.database.select(app.database.listingSources).get(),
         appliances: await app.database
             .select(app.database.listingAppliances)

@@ -44,19 +44,21 @@ class ListingListTab extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: Text(context.t.listingsPage.newListing),
       ),
-      body: ref.watch(listingsProvider).when(
-        data: (listings) => listings.isEmpty
-            ? Center(child: Text(context.t.listingsPage.empty))
-            : ListView.builder(
-                padding: const EdgeInsets.only(top: 8, bottom: 88),
-                itemCount: listings.length,
-                itemBuilder: (context, index) =>
-                    ListingCard(listing: listings[index]),
-              ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) =>
-            Center(child: Text(context.t.listingsPage.loadFailed)),
-      ),
+      body: ref
+          .watch(listingsProvider)
+          .when(
+            data: (listings) => listings.isEmpty
+                ? Center(child: Text(context.t.listingsPage.empty))
+                : ListView.builder(
+                    padding: const EdgeInsets.only(top: 8, bottom: 88),
+                    itemCount: listings.length,
+                    itemBuilder: (context, index) =>
+                        ListingCard(listing: listings[index]),
+                  ),
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stackTrace) =>
+                Center(child: Text(context.t.listingsPage.loadFailed)),
+          ),
     );
   }
 }
@@ -67,18 +69,20 @@ class GroupListTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(groupsProvider).when(
-      data: (groups) => groups.isEmpty
-          ? Center(child: Text(context.t.listingsPage.groupsEmpty))
-          : ListView(
-              children: [
-                for (final group in groups)
-                  ListTile(title: Text(group.name)),
-              ],
-            ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stackTrace) =>
-          Center(child: Text(context.t.listingsPage.loadFailed)),
-    );
+    return ref
+        .watch(groupsProvider)
+        .when(
+          data: (groups) => groups.isEmpty
+              ? Center(child: Text(context.t.listingsPage.groupsEmpty))
+              : ListView(
+                  children: [
+                    for (final group in groups)
+                      ListTile(title: Text(group.name)),
+                  ],
+                ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) =>
+              Center(child: Text(context.t.listingsPage.loadFailed)),
+        );
   }
 }
