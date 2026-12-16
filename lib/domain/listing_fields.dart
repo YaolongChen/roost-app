@@ -1,0 +1,277 @@
+import 'package:roost/domain/listing_draft.dart';
+import 'package:roost/domain/listing_enums.dart';
+
+/// 房源详情和录入表单的五个分区，顺序与 spec 一致。
+enum ListingSection { overview, physical, costs, inspection, media }
+
+/// 标量字段的输入与展示类型。
+enum ListingFieldKind { text, integer, real, boolean, date, enumeration }
+
+/// 字段登记表里的一条：键、所属分区、类型、单位、可选值和读写方式。
+///
+/// 录入表单、详情页和对比表都从登记表生成，避免每一处各写一遍字段。
+class ListingFieldSpec {
+  ListingFieldSpec({
+    required this.key,
+    required this.section,
+    required this.kind,
+    required this.read,
+    required this.write,
+    this.enumValues = const [],
+    this.required = false,
+    this.clearable = true,
+    this.unitKey,
+    this.filledWhen,
+  });
+
+  /// 稳定的字段键；界面文案键与它一致。
+  final String key;
+
+  final ListingSection section;
+  final ListingFieldKind kind;
+
+  /// 从草稿里读出这个字段的当前值。
+  final Object? Function(ListingDraft draft) read;
+
+  /// 把界面录入的新值写回草稿。
+  final void Function(ListingDraft draft, Object? value) write;
+
+  /// [ListingFieldKind.enumeration] 字段的可选值，顺序即界面上的选项顺序。
+  final List<KeyedEnum> enumValues;
+
+  /// 必填字段（目前只有名称）。
+  final bool required;
+
+  /// 选中后能否清空回未填；看房状态有默认值，不能清空。
+  final bool clearable;
+
+  /// 单位文案的键；没有单位时为空。
+  final String? unitKey;
+
+  /// 自定义「已填」判定；为空时按值非空判定（文本还要去掉空白后非空）。
+  ///
+  /// 看房状态有默认值「待看」，没改过时不算用户填了这一项。
+  final bool Function(ListingDraft draft)? filledWhen;
+
+  bool isFilled(ListingDraft draft) {
+    final predicate = filledWhen;
+    if (predicate != null) {
+      return predicate(draft);
+    }
+    final value = read(draft);
+    if (value == null) {
+      return false;
+    }
+    if (value is String) {
+      return value.trim().isNotEmpty;
+    }
+    return true;
+  }
+}
+
+/// 全部已登记的标量字段，按界面展示顺序排列。
+final List<ListingFieldSpec> listingFields = List.unmodifiable([
+  // 基础概况与区位
+  ListingFieldSpec(
+    key: 'name',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    required: true,
+    read: (draft) => draft.name,
+    write: (draft, value) => draft.name = (value as String?) ?? '',
+  ),
+  ListingFieldSpec(
+    key: 'rentalType',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.enumeration,
+    enumValues: RentalType.values,
+    read: (draft) => draft.rentalType,
+    write: (draft, value) => draft.rentalType = value as RentalType?,
+  ),
+  ListingFieldSpec(
+    key: 'landlordType',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.enumeration,
+    enumValues: LandlordType.values,
+    read: (draft) => draft.landlordType,
+    write: (draft, value) => draft.landlordType = value as LandlordType?,
+  ),
+  ListingFieldSpec(
+    key: 'viewingStatus',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.enumeration,
+    enumValues: ViewingStatus.values,
+    read: (draft) => draft.viewingStatus,
+    write: (draft, value) =>
+        draft.viewingStatus = (value as ViewingStatus?) ?? ViewingStatus.toView,
+    clearable: false,
+    filledWhen: (draft) => draft.viewingStatus != ViewingStatus.toView,
+  ),
+  ListingFieldSpec(
+    key: 'viewingDate',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.date,
+    read: (draft) => draft.viewingDate,
+    write: (draft, value) => draft.viewingDate = value as DateTime?,
+  ),
+  ListingFieldSpec(
+    key: 'landlordName',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.landlordName,
+    write: (draft, value) => draft.landlordName = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'landlordPhone',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.landlordPhone,
+    write: (draft, value) => draft.landlordPhone = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'landlordWechat',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.landlordWechat,
+    write: (draft, value) => draft.landlordWechat = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'landlordContactNote',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.landlordContactNote,
+    write: (draft, value) => draft.landlordContactNote = value as String?,
+  ),
+
+  // 房屋物理参数
+  ListingFieldSpec(
+    key: 'buildingArea',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.real,
+    unitKey: 'squareMeter',
+    read: (draft) => draft.buildingArea,
+    write: (draft, value) => draft.buildingArea = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'layoutRooms',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.integer,
+    read: (draft) => draft.layoutRooms,
+    write: (draft, value) => draft.layoutRooms = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'layoutHalls',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.integer,
+    read: (draft) => draft.layoutHalls,
+    write: (draft, value) => draft.layoutHalls = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'layoutBathrooms',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.integer,
+    read: (draft) => draft.layoutBathrooms,
+    write: (draft, value) => draft.layoutBathrooms = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'floor',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.integer,
+    unitKey: 'floor',
+    read: (draft) => draft.floor,
+    write: (draft, value) => draft.floor = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'totalFloors',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.integer,
+    unitKey: 'floor',
+    read: (draft) => draft.totalFloors,
+    write: (draft, value) => draft.totalFloors = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'hasElevator',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.boolean,
+    read: (draft) => draft.hasElevator,
+    write: (draft, value) => draft.hasElevator = value as bool?,
+  ),
+  ListingFieldSpec(
+    key: 'orientation',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.enumeration,
+    enumValues: Orientation.values,
+    read: (draft) => draft.orientation,
+    write: (draft, value) => draft.orientation = value as Orientation?,
+  ),
+  ListingFieldSpec(
+    key: 'decorationLevel',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.enumeration,
+    enumValues: DecorationLevel.values,
+    read: (draft) => draft.decorationLevel,
+    write: (draft, value) => draft.decorationLevel = value as DecorationLevel?,
+  ),
+  ListingFieldSpec(
+    key: 'balcony',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.enumeration,
+    enumValues: Balcony.values,
+    read: (draft) => draft.balcony,
+    write: (draft, value) => draft.balcony = value as Balcony?,
+  ),
+  ListingFieldSpec(
+    key: 'kitchenType',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.enumeration,
+    enumValues: KitchenType.values,
+    read: (draft) => draft.kitchenType,
+    write: (draft, value) => draft.kitchenType = value as KitchenType?,
+  ),
+  ListingFieldSpec(
+    key: 'bathroomCount',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.integer,
+    read: (draft) => draft.bathroomCount,
+    write: (draft, value) => draft.bathroomCount = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'bathroomType',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.enumeration,
+    enumValues: BathroomType.values,
+    read: (draft) => draft.bathroomType,
+    write: (draft, value) => draft.bathroomType = value as BathroomType?,
+  ),
+  ListingFieldSpec(
+    key: 'bathroomWetDrySeparated',
+    section: ListingSection.physical,
+    kind: ListingFieldKind.boolean,
+    read: (draft) => draft.bathroomWetDrySeparated,
+    write: (draft, value) => draft.bathroomWetDrySeparated = value as bool?,
+  ),
+]);
+
+/// 某个分区里已登记的标量字段。
+List<ListingFieldSpec> listingFieldsIn(ListingSection section) {
+  return [
+    for (final field in listingFields)
+      if (field.section == section) field,
+  ];
+}
+
+/// 一个分区里至少填了一项（标量字段或房源来源）就算已填。
+bool listingSectionIsFilled(ListingDraft draft, ListingSection section) {
+  if (section == ListingSection.overview &&
+      draft.sources.any(isListingSourceFilled)) {
+    return true;
+  }
+  return listingFieldsIn(section).any((field) => field.isFilled(draft));
+}
+
+/// 已填的分区数（满分为五个分区）。
+int filledListingSectionCount(ListingDraft draft) {
+  return ListingSection.values
+      .where((section) => listingSectionIsFilled(draft, section))
+      .length;
+}

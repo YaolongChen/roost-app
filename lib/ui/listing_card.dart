@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/ui/listing_delete.dart';
+import 'package:roost/ui/listing_detail_page.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
+import 'package:roost/ui/listing_value_format.dart';
 
 /// 列表里的一条房源：名称、看房状态，以及月租、户型、建筑面积、综合评分。
 ///
-/// 没填的字段显示「未填」，不显示 0 或空白。
+/// 没填的字段显示「未填」，不显示 0 或空白。点卡片进入只读详情页。
 class ListingCard extends ConsumerWidget {
   const ListingCard({super.key, required this.listing});
 
@@ -17,6 +19,11 @@ class ListingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Card(
       child: ListTile(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ListingDetailPage(listingId: listing.id),
+          ),
+        ),
         title: Row(
           children: [
             Expanded(
@@ -77,13 +84,13 @@ class ListingCard extends ConsumerWidget {
       if (listing.layoutBathrooms != null)
         '${listing.layoutBathrooms}${context.t.units.bathroom}',
     ];
-    return parts.isEmpty ? context.t.listingCard.notFilled : parts.join();
+    return parts.isEmpty ? context.t.common.notFilled : parts.join();
   }
 
   String _overallRating(BuildContext context) {
     final rating = listing.overallRating;
     if (rating == null) {
-      return context.t.listingCard.notFilled;
+      return context.t.common.notFilled;
     }
     return '$rating ${context.t.units.point}';
   }
@@ -105,15 +112,7 @@ class _SummaryItem extends StatelessWidget {
 /// 数值加单位；没填时显示「未填」。
 String _numberWithUnit(BuildContext context, double? value, String unit) {
   if (value == null) {
-    return context.t.listingCard.notFilled;
+    return context.t.common.notFilled;
   }
-  return '${_formatNumber(value)} $unit';
-}
-
-/// 整数值不带小数点，其余原样显示。
-String _formatNumber(double value) {
-  if (value == value.roundToDouble() && value.abs() < 1e15) {
-    return value.toInt().toString();
-  }
-  return value.toString();
+  return '${formatListingNumber(value)} $unit';
 }

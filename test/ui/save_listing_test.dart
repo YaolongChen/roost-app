@@ -14,6 +14,15 @@ void main() {
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
+    // 保存后先进入详情页：名称、默认看房状态都在，没填的字段显示未填。
+    expect(find.text('房源详情'), findsOneWidget);
+    expect(find.text('阳光里两居'), findsOneWidget);
+    expect(find.text('待看'), findsOneWidget);
+    expect(find.text('未填'), findsWidgets);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
     expect(find.text('阳光里两居'), findsOneWidget);
     expect(find.text('待看'), findsOneWidget);
     expect(find.text('月租 未填'), findsOneWidget);
