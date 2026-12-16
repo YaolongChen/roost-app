@@ -56,4 +56,5 @@ Android 构建：
 后续调整：
 
 - 枚举的存储值从 slang 的中文标签改成了自定义 key（`whole`、`toView`、`livingRoom` 等，与 slang 文案里的键一致），媒体的空间标签同理存 key 的 JSON 数组。读取到未知 key 抛 `FormatException`。
+- 界面标签从领域层挪到了 `lib/ui/listing_enum_labels.dart`，领域层不再依赖 slang。
 - 应用还没发布，没有需要迁移的旧数据。
