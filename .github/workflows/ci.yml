@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: 安装依赖
+        run: flutter pub get
+
+      - name: 生成界面文案代码
+        run: dart run slang
+
+      - name: 生成数据库与序列化代码
+        run: dart run build_runner build
+
+      - name: 确认生成物与提交一致
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+      - name: 静态分析
+        run: flutter analyze
+
+      - name: 测试
+        run: flutter test
