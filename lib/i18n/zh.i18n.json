@@ -10,12 +10,47 @@
     "title": "房源",
     "listTab": "房源列表",
     "groupsTab": "分组列表",
+    "newListing": "新建房源",
     "empty": "还没有房源",
     "groupsEmpty": "还没有分组",
     "loadFailed": "加载失败"
   },
   "settingsPage": {
     "title": "设置"
+  },
+  "fields": {
+    "name": "名称",
+    "viewingStatus": "看房状态",
+    "monthlyRent": "月租",
+    "layout": "户型",
+    "buildingArea": "建筑面积",
+    "overallRating": "综合评分"
+  },
+  "units": {
+    "yuan": "元",
+    "squareMeter": "平方米",
+    "point": "分",
+    "room": "室",
+    "hall": "厅",
+    "bathroom": "卫"
+  },
+  "listingForm": {
+    "newTitle": "新建房源",
+    "save": "保存",
+    "nameRequired": "请填写房源名称",
+    "saveFailed": "保存失败"
+  },
+  "listingCard": {
+    "notFilled": "未填",
+    "moreActions": "更多操作"
+  },
+  "listingDelete": {
+    "action": "删除",
+    "title": "删除房源",
+    "message": "删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。",
+    "confirm": "删除",
+    "cancel": "取消",
+    "failed": "删除失败"
   },
   "enums": {
     "rentalType": {
