@@ -294,26 +294,55 @@ void main() {
     );
   });
 
-  test('枚举在数据库里存的是中文标签文本', () async {
+  test('枚举在数据库里存的是自定义 key，不是中文标签', () async {
     final id = await repository.saveListing(
       ListingDraft(
-        name: '朝南精装',
+        name: '合租朝南',
         rentalType: RentalType.shared,
         viewingStatus: ViewingStatus.viewed,
         orientation: Orientation.south,
+        media: [
+          MediaDraft(
+            kind: MediaKind.photo,
+            relativePath: 'media/1/a.jpg',
+            spaceTags: [SpaceTag.livingRoom, SpaceTag.balcony],
+          ),
+        ],
       ),
     );
 
-    final row = await db
+    final listing = await db
         .customSelect(
           'SELECT rental_type, viewing_status, orientation FROM listings WHERE id = ?',
           variables: [Variable.withInt(id)],
         )
         .getSingle();
+    expect(listing.read<String>('rental_type'), 'shared');
+    expect(listing.read<String>('viewing_status'), 'viewed');
+    expect(listing.read<String>('orientation'), 'south');
 
-    expect(row.read<String>('rental_type'), '合租');
-    expect(row.read<String>('viewing_status'), '已看');
-    expect(row.read<String>('orientation'), '南');
+    final media = await db
+        .customSelect(
+          'SELECT kind, space_tags FROM media_items WHERE listing_id = ?',
+          variables: [Variable.withInt(id)],
+        )
+        .getSingle();
+    expect(media.read<String>('kind'), 'photo');
+    expect(media.read<String>('space_tags'), '["livingRoom","balcony"]');
+  });
+
+  test('数据库里出现未知的 key 时，读取报错而不是猜一个值', () async {
+    final id = await repository.saveListing(ListingDraft(name: '脏数据'));
+
+    await db.customUpdate(
+      'UPDATE listings SET rental_type = ? WHERE id = ?',
+      variables: [Variable.withString('合租'), Variable.withInt(id)],
+    );
+
+    await expectLater(
+      repository.getListing(id),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('再次保存已有房源会整条覆盖，旧字段和旧子清单都不残留', () async {

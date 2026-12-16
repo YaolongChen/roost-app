@@ -3,25 +3,25 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:roost/domain/listing_enums.dart';
 
-/// 固定取值一律以中文标签文本存进 TEXT 列，导出文件因此保持可读。
-abstract class LabeledEnumConverter<T extends LabeledEnum>
+/// 固定取值一律以自定义 key 存进 TEXT 列，key 与语言无关。
+abstract class KeyedEnumConverter<T extends KeyedEnum>
     extends TypeConverter<T, String> {
-  const LabeledEnumConverter();
+  const KeyedEnumConverter();
 
   /// 这个取值类型的全部成员。
   List<T> get values;
 
-  /// 读到未知标签时用来称呼这个取值类型。
+  /// 读到未知 key 时用来称呼这个取值类型。
   String get enumName;
 
   @override
-  String toSql(T value) => value.label;
+  String toSql(T value) => value.key;
 
   @override
-  T fromSql(String fromDb) => parseLabeledEnum(values, fromDb, enumName);
+  T fromSql(String fromDb) => parseKeyedEnum(values, fromDb, enumName);
 }
 
-class RentalTypeConverter extends LabeledEnumConverter<RentalType> {
+class RentalTypeConverter extends KeyedEnumConverter<RentalType> {
   const RentalTypeConverter();
 
   @override
@@ -31,7 +31,7 @@ class RentalTypeConverter extends LabeledEnumConverter<RentalType> {
   String get enumName => '出租类型';
 }
 
-class LandlordTypeConverter extends LabeledEnumConverter<LandlordType> {
+class LandlordTypeConverter extends KeyedEnumConverter<LandlordType> {
   const LandlordTypeConverter();
 
   @override
@@ -41,7 +41,7 @@ class LandlordTypeConverter extends LabeledEnumConverter<LandlordType> {
   String get enumName => '房东类型';
 }
 
-class ViewingStatusConverter extends LabeledEnumConverter<ViewingStatus> {
+class ViewingStatusConverter extends KeyedEnumConverter<ViewingStatus> {
   const ViewingStatusConverter();
 
   @override
@@ -51,7 +51,7 @@ class ViewingStatusConverter extends LabeledEnumConverter<ViewingStatus> {
   String get enumName => '看房状态';
 }
 
-class OrientationConverter extends LabeledEnumConverter<Orientation> {
+class OrientationConverter extends KeyedEnumConverter<Orientation> {
   const OrientationConverter();
 
   @override
@@ -61,7 +61,7 @@ class OrientationConverter extends LabeledEnumConverter<Orientation> {
   String get enumName => '朝向';
 }
 
-class DecorationLevelConverter extends LabeledEnumConverter<DecorationLevel> {
+class DecorationLevelConverter extends KeyedEnumConverter<DecorationLevel> {
   const DecorationLevelConverter();
 
   @override
@@ -71,7 +71,7 @@ class DecorationLevelConverter extends LabeledEnumConverter<DecorationLevel> {
   String get enumName => '装修程度';
 }
 
-class BalconyConverter extends LabeledEnumConverter<Balcony> {
+class BalconyConverter extends KeyedEnumConverter<Balcony> {
   const BalconyConverter();
 
   @override
@@ -81,7 +81,7 @@ class BalconyConverter extends LabeledEnumConverter<Balcony> {
   String get enumName => '阳台';
 }
 
-class KitchenTypeConverter extends LabeledEnumConverter<KitchenType> {
+class KitchenTypeConverter extends KeyedEnumConverter<KitchenType> {
   const KitchenTypeConverter();
 
   @override
@@ -91,7 +91,7 @@ class KitchenTypeConverter extends LabeledEnumConverter<KitchenType> {
   String get enumName => '厨房';
 }
 
-class BathroomTypeConverter extends LabeledEnumConverter<BathroomType> {
+class BathroomTypeConverter extends KeyedEnumConverter<BathroomType> {
   const BathroomTypeConverter();
 
   @override
@@ -101,7 +101,7 @@ class BathroomTypeConverter extends LabeledEnumConverter<BathroomType> {
   String get enumName => '卫生间类型';
 }
 
-class BillingMethodConverter extends LabeledEnumConverter<BillingMethod> {
+class BillingMethodConverter extends KeyedEnumConverter<BillingMethod> {
   const BillingMethodConverter();
 
   @override
@@ -111,7 +111,7 @@ class BillingMethodConverter extends LabeledEnumConverter<BillingMethod> {
   String get enumName => '计费方式';
 }
 
-class FeePeriodConverter extends LabeledEnumConverter<FeePeriod> {
+class FeePeriodConverter extends KeyedEnumConverter<FeePeriod> {
   const FeePeriodConverter();
 
   @override
@@ -121,7 +121,7 @@ class FeePeriodConverter extends LabeledEnumConverter<FeePeriod> {
   String get enumName => '费用周期';
 }
 
-class AgencyFeeTypeConverter extends LabeledEnumConverter<AgencyFeeType> {
+class AgencyFeeTypeConverter extends KeyedEnumConverter<AgencyFeeType> {
   const AgencyFeeTypeConverter();
 
   @override
@@ -131,7 +131,7 @@ class AgencyFeeTypeConverter extends LabeledEnumConverter<AgencyFeeType> {
   String get enumName => '中介费类型';
 }
 
-class MediaKindConverter extends LabeledEnumConverter<MediaKind> {
+class MediaKindConverter extends KeyedEnumConverter<MediaKind> {
   const MediaKindConverter();
 
   @override
@@ -147,12 +147,12 @@ class SpaceTagsConverter extends TypeConverter<List<SpaceTag>, String> {
 
   @override
   String toSql(List<SpaceTag> value) =>
-      jsonEncode([for (final tag in value) tag.label]);
+      jsonEncode([for (final tag in value) tag.key]);
 
   @override
   List<SpaceTag> fromSql(String fromDb) => [
-    for (final label in jsonDecode(fromDb) as List)
-      SpaceTag.fromLabel(label as String),
+    for (final key in jsonDecode(fromDb) as List)
+      SpaceTag.fromKey(key as String),
   ];
 }
 

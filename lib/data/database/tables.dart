@@ -21,7 +21,7 @@ class Listings extends Table {
       text().nullable().map(landlordTypeConverter)();
   TextColumn get viewingStatus => text()
       .map(const ViewingStatusConverter())
-      .clientDefault(() => ViewingStatus.toView.label)();
+      .clientDefault(() => ViewingStatus.toView.key)();
   DateTimeColumn get viewingDate => dateTime().nullable()();
   TextColumn get landlordName => text().nullable()();
   TextColumn get landlordPhone => text().nullable()();
