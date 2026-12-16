@@ -28,6 +28,14 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
+      - name: 缓存 Gradle 构建缓存
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            gradle-build-cache-${{ runner.os }}-
+
       - name: 安装依赖
         run: flutter pub get
 
