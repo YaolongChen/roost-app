@@ -133,7 +133,7 @@ class $ListingsTable extends Listings with TableInfo<$ListingsTable, Listing> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    clientDefault: () => ViewingStatus.toView.label,
+    clientDefault: () => ViewingStatus.toView.key,
   ).withConverter<ViewingStatus>($ListingsTable.$converterviewingStatus);
   static const VerificationMeta _viewingDateMeta = const VerificationMeta(
     'viewingDate',

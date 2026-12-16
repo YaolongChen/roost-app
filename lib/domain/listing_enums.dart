@@ -1,32 +1,41 @@
 import 'package:roost/i18n/strings.g.dart';
 
-/// 带中文标签的固定取值。
+/// 带存储 key 和展示标签的固定取值。
 ///
-/// 存储规则：数据库和导出文件里一律存 [label] 返回的中文标签文本，
-/// 标签取自 slang 的中文文案，界面展示与存储共用同一份文案。
-abstract interface class LabeledEnum {
+/// 存储规则：数据库和导出文件里一律存 [key]。key 是与语言无关的自定义字符串，
+/// 不随 slang 的翻译变化。[label] 只用于界面展示，取自 slang 的中文文案。
+abstract interface class KeyedEnum {
+  /// 存储和序列化用的 key。
+  String get key;
+
+  /// 界面展示用的中文标签。
   String get label;
 }
 
-/// 在 [values] 里找出标签为 [label] 的取值；找不到就抛 [FormatException]。
-T parseLabeledEnum<T extends LabeledEnum>(
+/// 在 [values] 里找出 key 为 [key] 的取值；找不到就抛 [FormatException]。
+T parseKeyedEnum<T extends KeyedEnum>(
   List<T> values,
-  String label,
+  String key,
   String enumName,
 ) {
   for (final value in values) {
-    if (value.label == label) {
+    if (value.key == key) {
       return value;
     }
   }
-  throw FormatException('未知的$enumName标签：$label');
+  throw FormatException('未知的$enumName key：$key');
 }
 
 /// 出租类型。
-enum RentalType implements LabeledEnum {
-  whole,
-  shared,
-  studio;
+enum RentalType implements KeyedEnum {
+  whole('whole'),
+  shared('shared'),
+  studio('studio');
+
+  const RentalType(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -35,16 +44,21 @@ enum RentalType implements LabeledEnum {
     RentalType.studio => t.enums.rentalType.studio,
   };
 
-  static RentalType fromLabel(String label) =>
-      parseLabeledEnum(RentalType.values, label, '出租类型');
+  static RentalType fromKey(String key) =>
+      parseKeyedEnum(RentalType.values, key, '出租类型');
 }
 
 /// 房东类型。
-enum LandlordType implements LabeledEnum {
-  individual,
-  sublessor,
-  agency,
-  apartmentBrand;
+enum LandlordType implements KeyedEnum {
+  individual('individual'),
+  sublessor('sublessor'),
+  agency('agency'),
+  apartmentBrand('apartmentBrand');
+
+  const LandlordType(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -54,17 +68,22 @@ enum LandlordType implements LabeledEnum {
     LandlordType.apartmentBrand => t.enums.landlordType.apartmentBrand,
   };
 
-  static LandlordType fromLabel(String label) =>
-      parseLabeledEnum(LandlordType.values, label, '房东类型');
+  static LandlordType fromKey(String key) =>
+      parseKeyedEnum(LandlordType.values, key, '房东类型');
 }
 
 /// 看房状态。
-enum ViewingStatus implements LabeledEnum {
-  toView,
-  viewed,
-  considering,
-  rejected,
-  signed;
+enum ViewingStatus implements KeyedEnum {
+  toView('toView'),
+  viewed('viewed'),
+  considering('considering'),
+  rejected('rejected'),
+  signed('signed');
+
+  const ViewingStatus(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -75,20 +94,25 @@ enum ViewingStatus implements LabeledEnum {
     ViewingStatus.signed => t.enums.viewingStatus.signed,
   };
 
-  static ViewingStatus fromLabel(String label) =>
-      parseLabeledEnum(ViewingStatus.values, label, '看房状态');
+  static ViewingStatus fromKey(String key) =>
+      parseKeyedEnum(ViewingStatus.values, key, '看房状态');
 }
 
 /// 主采光朝向。
-enum Orientation implements LabeledEnum {
-  east,
-  south,
-  west,
-  north,
-  southeast,
-  northeast,
-  southwest,
-  northwest;
+enum Orientation implements KeyedEnum {
+  east('east'),
+  south('south'),
+  west('west'),
+  north('north'),
+  southeast('southeast'),
+  northeast('northeast'),
+  southwest('southwest'),
+  northwest('northwest');
+
+  const Orientation(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -102,15 +126,20 @@ enum Orientation implements LabeledEnum {
     Orientation.northwest => t.enums.orientation.northwest,
   };
 
-  static Orientation fromLabel(String label) =>
-      parseLabeledEnum(Orientation.values, label, '朝向');
+  static Orientation fromKey(String key) =>
+      parseKeyedEnum(Orientation.values, key, '朝向');
 }
 
 /// 装修程度。
-enum DecorationLevel implements LabeledEnum {
-  bare,
-  simple,
-  refined;
+enum DecorationLevel implements KeyedEnum {
+  bare('bare'),
+  simple('simple'),
+  refined('refined');
+
+  const DecorationLevel(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -119,15 +148,20 @@ enum DecorationLevel implements LabeledEnum {
     DecorationLevel.refined => t.enums.decorationLevel.refined,
   };
 
-  static DecorationLevel fromLabel(String label) =>
-      parseLabeledEnum(DecorationLevel.values, label, '装修程度');
+  static DecorationLevel fromKey(String key) =>
+      parseKeyedEnum(DecorationLevel.values, key, '装修程度');
 }
 
 /// 阳台。
-enum Balcony implements LabeledEnum {
-  none,
-  enclosed,
-  open;
+enum Balcony implements KeyedEnum {
+  none('none'),
+  enclosed('enclosed'),
+  open('open');
+
+  const Balcony(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -136,16 +170,21 @@ enum Balcony implements LabeledEnum {
     Balcony.open => t.enums.balcony.open,
   };
 
-  static Balcony fromLabel(String label) =>
-      parseLabeledEnum(Balcony.values, label, '阳台');
+  static Balcony fromKey(String key) =>
+      parseKeyedEnum(Balcony.values, key, '阳台');
 }
 
 /// 厨房。
-enum KitchenType implements LabeledEnum {
-  independent,
-  openPlan,
-  shared,
-  none;
+enum KitchenType implements KeyedEnum {
+  independent('independent'),
+  openPlan('openPlan'),
+  shared('shared'),
+  none('none');
+
+  const KitchenType(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -155,15 +194,20 @@ enum KitchenType implements LabeledEnum {
     KitchenType.none => t.enums.kitchenType.none,
   };
 
-  static KitchenType fromLabel(String label) =>
-      parseLabeledEnum(KitchenType.values, label, '厨房');
+  static KitchenType fromKey(String key) =>
+      parseKeyedEnum(KitchenType.values, key, '厨房');
 }
 
 /// 卫生间类型。
-enum BathroomType implements LabeledEnum {
-  independent,
-  shared,
-  none;
+enum BathroomType implements KeyedEnum {
+  independent('independent'),
+  shared('shared'),
+  none('none');
+
+  const BathroomType(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -172,17 +216,22 @@ enum BathroomType implements LabeledEnum {
     BathroomType.none => t.enums.bathroomType.none,
   };
 
-  static BathroomType fromLabel(String label) =>
-      parseLabeledEnum(BathroomType.values, label, '卫生间类型');
+  static BathroomType fromKey(String key) =>
+      parseKeyedEnum(BathroomType.values, key, '卫生间类型');
 }
 
 /// 水电计费方式。
-enum BillingMethod implements LabeledEnum {
-  residential,
-  commercial,
-  monthlyFlat,
-  perPerson,
-  other;
+enum BillingMethod implements KeyedEnum {
+  residential('residential'),
+  commercial('commercial'),
+  monthlyFlat('monthlyFlat'),
+  perPerson('perPerson'),
+  other('other');
+
+  const BillingMethod(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -193,16 +242,21 @@ enum BillingMethod implements LabeledEnum {
     BillingMethod.other => t.enums.billingMethod.other,
   };
 
-  static BillingMethod fromLabel(String label) =>
-      parseLabeledEnum(BillingMethod.values, label, '计费方式');
+  static BillingMethod fromKey(String key) =>
+      parseKeyedEnum(BillingMethod.values, key, '计费方式');
 }
 
 /// 额外固定费用的周期。
-enum FeePeriod implements LabeledEnum {
-  monthly,
-  quarterly,
-  yearly,
-  oneTime;
+enum FeePeriod implements KeyedEnum {
+  monthly('monthly'),
+  quarterly('quarterly'),
+  yearly('yearly'),
+  oneTime('oneTime');
+
+  const FeePeriod(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -212,14 +266,19 @@ enum FeePeriod implements LabeledEnum {
     FeePeriod.oneTime => t.enums.feePeriod.oneTime,
   };
 
-  static FeePeriod fromLabel(String label) =>
-      parseLabeledEnum(FeePeriod.values, label, '费用周期');
+  static FeePeriod fromKey(String key) =>
+      parseKeyedEnum(FeePeriod.values, key, '费用周期');
 }
 
 /// 中介费的类型。
-enum AgencyFeeType implements LabeledEnum {
-  amount,
-  ratio;
+enum AgencyFeeType implements KeyedEnum {
+  amount('amount'),
+  ratio('ratio');
+
+  const AgencyFeeType(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -227,15 +286,20 @@ enum AgencyFeeType implements LabeledEnum {
     AgencyFeeType.ratio => t.enums.agencyFeeType.ratio,
   };
 
-  static AgencyFeeType fromLabel(String label) =>
-      parseLabeledEnum(AgencyFeeType.values, label, '中介费类型');
+  static AgencyFeeType fromKey(String key) =>
+      parseKeyedEnum(AgencyFeeType.values, key, '中介费类型');
 }
 
 /// 媒体类型。
-enum MediaKind implements LabeledEnum {
-  photo,
-  video,
-  floorPlan;
+enum MediaKind implements KeyedEnum {
+  photo('photo'),
+  video('video'),
+  floorPlan('floorPlan');
+
+  const MediaKind(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -244,18 +308,23 @@ enum MediaKind implements LabeledEnum {
     MediaKind.floorPlan => t.enums.mediaKind.floorPlan,
   };
 
-  static MediaKind fromLabel(String label) =>
-      parseLabeledEnum(MediaKind.values, label, '媒体类型');
+  static MediaKind fromKey(String key) =>
+      parseKeyedEnum(MediaKind.values, key, '媒体类型');
 }
 
 /// 照片的空间标签。
-enum SpaceTag implements LabeledEnum {
-  livingRoom,
-  bedroom,
-  kitchen,
-  bathroom,
-  balcony,
-  exterior;
+enum SpaceTag implements KeyedEnum {
+  livingRoom('livingRoom'),
+  bedroom('bedroom'),
+  kitchen('kitchen'),
+  bathroom('bathroom'),
+  balcony('balcony'),
+  exterior('exterior');
+
+  const SpaceTag(this.key);
+
+  @override
+  final String key;
 
   @override
   String get label => switch (this) {
@@ -267,6 +336,6 @@ enum SpaceTag implements LabeledEnum {
     SpaceTag.exterior => t.enums.spaceTag.exterior,
   };
 
-  static SpaceTag fromLabel(String label) =>
-      parseLabeledEnum(SpaceTag.values, label, '空间标签');
+  static SpaceTag fromKey(String key) =>
+      parseKeyedEnum(SpaceTag.values, key, '空间标签');
 }
