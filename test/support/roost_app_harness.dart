@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roost/app.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/data/media/media_file_store.dart';
+import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 
@@ -28,6 +29,8 @@ class RoostTestApp {
 ///
 /// widget 测试跑在 fake async 里，直接 await 真实文件 I/O 会挂起：临时目录的创建和
 /// 清理用 [WidgetTester.runAsync] 包住，等界面触发的文件操作用 [pumpUntil]。
+/// 往库里预置房源用 [saveListingForTest]：同一个 [WidgetTester.runAsync] 里连续
+/// 调两次 `saveListing` 会卡在第二次写库。
 ///
 /// 中文界面下 `tester.pageBack()` 找不到返回按钮：它先按英文 tooltip `Back` 找，
 /// 找不到再找 Cupertino 的返回按钮，而中文的返回按钮 tooltip 是「返回」；点返回用
@@ -59,6 +62,20 @@ Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 
   return RoostTestApp(database: database, mediaDirectory: mediaDirectory);
+}
+
+/// 在界面测试里预置一条房源：写库单独包一层 [WidgetTester.runAsync] 再 pump。
+///
+/// 同一个 [WidgetTester.runAsync] 里连续写两次库会卡在第二次写库；预置多条房源时
+/// 逐条调用本函数。
+Future<int> saveListingForTest(
+  WidgetTester tester,
+  ListingRepository repository,
+  ListingDraft draft,
+) async {
+  final id = (await tester.runAsync(() => repository.saveListing(draft)))!;
+  await tester.pump();
+  return id;
 }
 
 /// 等到 [done] 成立：界面里的文件操作是真实 I/O，widget 测试的 fake async 里等不到它，
