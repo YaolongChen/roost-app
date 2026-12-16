@@ -207,9 +207,6 @@ class Translations$listingCard$zh {
 
 	/// zh: '未填'
 	String get notFilled => '未填';
-
-	/// zh: '更多操作'
-	String get moreActions => '更多操作';
 }
 
 // Path: listingDelete
@@ -237,6 +234,9 @@ class Translations$listingDelete$zh {
 
 	/// zh: '删除失败'
 	String get failed => '删除失败';
+
+	/// zh: '房源已删除，但它的媒体文件没有清理干净'
+	String get filesFailed => '房源已删除，但它的媒体文件没有清理干净';
 }
 
 // Path: enums
@@ -573,13 +573,13 @@ extension on Translations {
 			'listingForm.nameRequired' => '请填写房源名称',
 			'listingForm.saveFailed' => '保存失败',
 			'listingCard.notFilled' => '未填',
-			'listingCard.moreActions' => '更多操作',
 			'listingDelete.action' => '删除',
 			'listingDelete.title' => '删除房源',
 			'listingDelete.message' => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。',
 			'listingDelete.confirm' => '删除',
 			'listingDelete.cancel' => '取消',
 			'listingDelete.failed' => '删除失败',
+			'listingDelete.filesFailed' => '房源已删除，但它的媒体文件没有清理干净',
 			'enums.rentalType.whole' => '整租',
 			'enums.rentalType.shared' => '合租',
 			'enums.rentalType.studio' => '开间',

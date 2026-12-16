@@ -34,7 +34,11 @@ class ListingCard extends ConsumerWidget {
           children: [
             _SummaryItem(
               label: context.t.fields.monthlyRent,
-              value: _monthlyRent(context),
+              value: _numberWithUnit(
+                context,
+                listing.monthlyRent,
+                context.t.units.yuan,
+              ),
             ),
             _SummaryItem(
               label: context.t.fields.layout,
@@ -42,7 +46,11 @@ class ListingCard extends ConsumerWidget {
             ),
             _SummaryItem(
               label: context.t.fields.buildingArea,
-              value: _buildingArea(context),
+              value: _numberWithUnit(
+                context,
+                listing.buildingArea,
+                context.t.units.squareMeter,
+              ),
             ),
             _SummaryItem(
               label: context.t.fields.overallRating,
@@ -50,32 +58,13 @@ class ListingCard extends ConsumerWidget {
             ),
           ],
         ),
-        trailing: PopupMenuButton<_ListingCardAction>(
-          tooltip: context.t.listingCard.moreActions,
-          icon: const Icon(Icons.more_vert),
-          onSelected: (action) {
-            switch (action) {
-              case _ListingCardAction.delete:
-                confirmAndDeleteListing(context, ref, listing.id);
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: _ListingCardAction.delete,
-              child: Text(context.t.listingDelete.action),
-            ),
-          ],
+        trailing: IconButton(
+          tooltip: context.t.listingDelete.action,
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () => confirmAndDeleteListing(context, ref, listing.id),
         ),
       ),
     );
-  }
-
-  String _monthlyRent(BuildContext context) {
-    final rent = listing.monthlyRent;
-    if (rent == null) {
-      return context.t.listingCard.notFilled;
-    }
-    return '${_formatNumber(rent)} ${context.t.units.yuan}';
   }
 
   /// 室、厅、卫里填了哪几个就显示哪几个；三个都没填时显示「未填」。
@@ -91,14 +80,6 @@ class ListingCard extends ConsumerWidget {
     return parts.isEmpty ? context.t.listingCard.notFilled : parts.join();
   }
 
-  String _buildingArea(BuildContext context) {
-    final area = listing.buildingArea;
-    if (area == null) {
-      return context.t.listingCard.notFilled;
-    }
-    return '${_formatNumber(area)} ${context.t.units.squareMeter}';
-  }
-
   String _overallRating(BuildContext context) {
     final rating = listing.overallRating;
     if (rating == null) {
@@ -107,8 +88,6 @@ class ListingCard extends ConsumerWidget {
     return '$rating ${context.t.units.point}';
   }
 }
-
-enum _ListingCardAction { delete }
 
 /// 卡片上的一项「字段名 值」。
 class _SummaryItem extends StatelessWidget {
@@ -121,6 +100,14 @@ class _SummaryItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text('$label $value');
   }
+}
+
+/// 数值加单位；没填时显示「未填」。
+String _numberWithUnit(BuildContext context, double? value, String unit) {
+  if (value == null) {
+    return context.t.listingCard.notFilled;
+  }
+  return '${_formatNumber(value)} $unit';
 }
 
 /// 整数值不带小数点，其余原样显示。

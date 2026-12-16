@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/data/media/media_file_store.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
@@ -15,8 +16,8 @@ final listingRepositoryProvider = Provider<ListingRepository>(
 );
 
 /// 媒体文件在沙盒里的位置；测试里换成临时目录。
-final mediaFileStoreProvider = FutureProvider<MediaFileStore>(
-  (ref) => MediaFileStore.inAppSandbox(),
+final mediaFileStoreProvider = Provider<MediaFileStore>(
+  (ref) => MediaFileStore(getApplicationDocumentsDirectory),
 );
 
 /// 全部房源，最近更新的在前。

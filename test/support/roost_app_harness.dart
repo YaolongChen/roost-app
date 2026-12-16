@@ -11,6 +11,8 @@ import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 
 /// 一次测试里的应用：内存数据库，媒体文件放在临时目录。
+///
+/// 媒体文件用的是真实的 `MediaFileStore`，只是基准目录换成了临时目录。
 class RoostTestApp {
   const RoostTestApp({required this.database, required this.mediaDirectory});
 
@@ -41,7 +43,7 @@ Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         mediaFileStoreProvider.overrideWithValue(
-          AsyncData(MediaFileStore(mediaDirectory)),
+          MediaFileStore(() async => mediaDirectory),
         ),
       ],
       child: TranslationProvider(child: const RoostApp()),

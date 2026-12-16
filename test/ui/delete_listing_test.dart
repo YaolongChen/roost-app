@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/ui/listing_card.dart';
@@ -9,14 +10,26 @@ import 'package:roost/ui/listing_card.dart';
 import '../support/roost_app_harness.dart';
 
 /// 界面里的文件清理是真实 I/O：widget 测试的 fake async 里等不到它，
-/// 要交替给真实事件循环一点时间、再 pump 冲掉 fake async 里的回调，直到文件都不在了。
-Future<void> pumpUntilFilesDisappear(WidgetTester tester, List<File> files) async {
-  for (var i = 0; i < 100 && files.any((file) => file.existsSync()); i++) {
+/// 要交替给真实事件循环一点时间、再 pump 冲掉 fake async 里的回调，直到 [done] 成立。
+Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump();
   }
+  await tester.pumpAndSettle();
+}
+
+/// 打开这条房源的删除确认。
+Future<void> openDeleteConfirmation(WidgetTester tester, String name) async {
+  final card = find.ancestor(
+    of: find.text(name),
+    matching: find.byType(ListingCard),
+  );
+  await tester.tap(
+    find.descendant(of: card, matching: find.byIcon(Icons.delete_outline)),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -30,10 +43,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('删除'));
-    await tester.pumpAndSettle();
+    await openDeleteConfirmation(tester, '阳光里两居');
 
     expect(find.text('删除房源'), findsOneWidget);
 
@@ -94,19 +104,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final card = find.ancestor(
-      of: find.text('要删掉的房源'),
-      matching: find.byType(ListingCard),
-    );
-    await tester.tap(
-      find.descendant(of: card, matching: find.byIcon(Icons.more_vert)),
-    );
-    await tester.pumpAndSettle();
+    await openDeleteConfirmation(tester, '要删掉的房源');
     await tester.tap(find.text('删除'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('删除'));
-    await pumpUntilFilesDisappear(tester, [photo, video, thumbnail]);
+    await pumpUntil(
+      tester,
+      () => ![photo, video, thumbnail].any((file) => file.existsSync()),
+    );
 
     expect(find.text('要删掉的房源'), findsNothing);
     expect(find.text('别的房源'), findsOneWidget);
@@ -135,5 +138,42 @@ void main() {
     expect(video.existsSync(), isFalse);
     expect(thumbnail.existsSync(), isFalse);
     expect(otherPhoto.existsSync(), isTrue);
+  });
+
+  testWidgets('媒体文件清理失败时，房源照样从列表消失，并提示文件没有清理干净', (tester) async {
+    final app = await pumpRoostApp(tester);
+    final repository = ListingRepository(app.database);
+
+    // 媒体记录指向基准目录之外：仓储只拦绝对路径，清理文件时由 MediaFileStore 拒绝。
+    final outsideName = '${p.basename(app.mediaDirectory.path)}_outside';
+    final outside = File(
+      p.join(app.mediaDirectory.parent.path, outsideName, 'secret.jpg'),
+    )..createSync(recursive: true);
+    addTearDown(() => outside.parent.deleteSync(recursive: true));
+
+    await tester.runAsync(
+      () => repository.saveListing(
+        ListingDraft(
+          name: '路径越界的房源',
+          media: [
+            MediaDraft(
+              kind: MediaKind.photo,
+              relativePath: '../$outsideName/secret.jpg',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await openDeleteConfirmation(tester, '路径越界的房源');
+    await tester.tap(find.text('删除'));
+    await pumpUntil(
+      tester,
+      () => find.text('房源已删除，但它的媒体文件没有清理干净').evaluate().isNotEmpty,
+    );
+
+    expect(find.text('路径越界的房源'), findsNothing);
+    expect(outside.existsSync(), isTrue);
   });
 }
