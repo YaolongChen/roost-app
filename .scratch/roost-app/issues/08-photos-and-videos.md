@@ -11,3 +11,9 @@
 - [ ] 能指定一张照片作为封面；视频不能当封面。
 - [ ] 删除媒体后数据库记录和沙盒里的文件都被清掉。
 - [ ] 界面缝的测试用假的媒体来源覆盖"导入照片后出现在详情页"。
+
+## Comments
+
+- 视频缩略图的依赖换成了 `fc_native_video_thumbnail` 3.x。原定的 `video_thumbnail` 0.5.6 已经停更，它的 Android Gradle 脚本用了 `jcenter()`，在工程当前的 Gradle 9.5 上构建不过。
+- 用法：`FcNativeVideoThumbnail().saveThumbnailToFile(srcFile:, destFile:, width:, height:)`，宽高都要大于 0，格式只支持 jpeg。取首帧不用传 `at`；3.x 在 Android 上对文件路径不支持按时间取帧。
+- 4.0.0 要求 iOS 16，工程目前是 iOS 15，所以停在 3.x；以后要升 4.x 得先决定是否抬高 iOS 最低版本。

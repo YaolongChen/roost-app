@@ -117,7 +117,7 @@ Status: ready-for-agent
 - 界面语言为中文；深色模式跟随系统。
 - 国际化：界面文案用 slang 管理（翻译文件加代码生成，翻译键类型安全），包括字段登记表里的字段名和枚举标签。当前只提供中文；用 slang 是把文案从代码里抽出来的手段，不等于现在要做多语言。
 - JSON 序列化：用 json_serializable 和 freezed（配合 build_runner 代码生成），模型是不可变数据类。用于导出导入的 JSON 和天地图响应的解析。drift 自带的行对象保持原样，不套 freezed。
-- 依赖已在工程里装好：drift、drift_flutter、flutter_riverpod、image_picker、geolocator、http、path_provider、path、archive、share_plus、file_picker、video_player、video_thumbnail、intl、flutter_localizations；开发依赖 drift_dev、build_runner。slang、slang_flutter、freezed、freezed_annotation、json_serializable、json_annotation 尚未安装，由第一张票安装。
+- 依赖已在工程里装好：drift、drift_flutter、flutter_riverpod、image_picker、geolocator、http、path_provider、path、archive、share_plus、file_picker、video_player、fc_native_video_thumbnail、intl、flutter_localizations、slang、slang_flutter、freezed_annotation、json_annotation；开发依赖 drift_dev、build_runner、freezed、json_serializable。视频缩略图用 fc_native_video_thumbnail 3.x：原定的 video_thumbnail 0.5.6 已经停更，它的 Android Gradle 脚本用了 jcenter()，在工程当前的 Gradle 9.5 上构建不过；fc 的 4.0.0 要求 iOS 16，工程是 iOS 15，所以停在 3.x。
 - 平台权限尚未配置，属于第一张票的工作：Android 主清单要加网络、精准定位和大致定位权限；iOS 要加定位（使用期间）、相机、相册、麦克风的用途说明。定位权限只在点「获取位置」时申请。
 - 应用不登录、不同步；除天地图地址回填外不发起网络请求。
 

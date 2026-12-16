@@ -46,4 +46,9 @@
 未验证：
 
 - 没有在真机或模拟器上启动过应用，导航结构只由界面缝的 widget 测试覆盖。
-- 平台权限声明只改了清单文件，没有跑过 Android 与 iOS 的构建。
+- 平台权限声明只改了清单文件；Android 构建由 CI 跑过并通过，iOS 构建没有跑过。
+
+Android 构建：
+
+- 验收第 1 条一度不成立：`video_thumbnail` 0.5.6 的 Gradle 脚本用了 `jcenter()`，在 Gradle 9.5 上构建不过。换成 `fc_native_video_thumbnail` 3.x 后，CI 里的 `flutter build apk --debug` 通过（PR #1）。
+- 仍然没有在真机或模拟器上启动过应用。

@@ -37,3 +37,6 @@ jobs:
 
       - name: 测试
         run: timeout 5m flutter test
+
+      - name: 构建 Android
+        run: flutter build apk --debug
