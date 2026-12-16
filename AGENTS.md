@@ -15,3 +15,10 @@
 ### 提交与 CI
 
 master 受保护：改动走分支加 PR，`.github/workflows/ci.yml` 里的 `check` 通过后再合并。
+
+## 工具
+
+- 读包的源码：`flutter pub add` 之后直接读 pub 缓存里的 `%LOCALAPPDATA%\Pub\Cache\hosted\pub.dev\<包>-<版本>`。
+- 查包的版本、发布时间、依赖：请求 `https://pub.dev/api/packages/<名字>`；网页搜索只用来找候选名字。
+- 提 PR：CI 结束后用 `gh pr edit --body` 把实际输出写进描述，再合并。
+- 改分支保护或 CI：先让手头改动落地、CI 稳定下来。
