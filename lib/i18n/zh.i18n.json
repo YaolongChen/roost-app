@@ -6,6 +6,12 @@
     "listings": "房源",
     "settings": "设置"
   },
+  "common": {
+    "notFilled": "未填",
+    "yes": "是",
+    "no": "否",
+    "clear": "清空"
+  },
   "listingsPage": {
     "title": "房源",
     "listTab": "房源列表",
@@ -18,12 +24,42 @@
   "settingsPage": {
     "title": "设置"
   },
+  "sections": {
+    "overview": "基础概况与区位",
+    "physical": "房屋物理参数",
+    "costs": "费用与租约条款",
+    "inspection": "室内配置与现场验房",
+    "media": "多媒体与主观决策"
+  },
   "fields": {
     "name": "名称",
+    "rentalType": "出租类型",
+    "landlordType": "房东类型",
     "viewingStatus": "看房状态",
-    "monthlyRent": "月租",
-    "layout": "户型",
+    "viewingDate": "看房日期",
+    "landlordName": "出租方姓名/称呼",
+    "landlordPhone": "出租方电话",
+    "landlordWechat": "出租方微信",
+    "landlordContactNote": "出租方备注",
+    "sources": "房源来源",
+    "sourcePlatform": "平台",
+    "sourceLinkOrNote": "链接或备注",
     "buildingArea": "建筑面积",
+    "layout": "户型",
+    "layoutRooms": "室",
+    "layoutHalls": "厅",
+    "layoutBathrooms": "卫",
+    "floor": "所在楼层",
+    "totalFloors": "总楼层",
+    "hasElevator": "是否有电梯",
+    "orientation": "主采光朝向",
+    "decorationLevel": "装修程度",
+    "balcony": "阳台",
+    "kitchenType": "厨房",
+    "bathroomCount": "卫生间数量",
+    "bathroomType": "卫生间类型",
+    "bathroomWetDrySeparated": "干湿分离",
+    "monthlyRent": "月租",
     "overallRating": "综合评分"
   },
   "units": {
@@ -32,16 +68,27 @@
     "point": "分",
     "room": "室",
     "hall": "厅",
-    "bathroom": "卫"
+    "bathroom": "卫",
+    "floor": "层"
   },
   "listingForm": {
     "newTitle": "新建房源",
+    "editTitle": "编辑房源",
     "save": "保存",
     "nameRequired": "请填写房源名称",
-    "saveFailed": "保存失败"
+    "saveFailed": "保存失败",
+    "filledPrefix": "已填",
+    "addSource": "添加来源",
+    "removeSource": "删除来源",
+    "integerInvalid": "请输入整数",
+    "numberInvalid": "请输入数字",
+    "sectionComingSoon": "这个分区暂未开放录入"
   },
-  "listingCard": {
-    "notFilled": "未填"
+  "listingDetail": {
+    "title": "房源详情",
+    "edit": "编辑",
+    "notFound": "房源不存在",
+    "loadFailed": "加载失败"
   },
   "listingDelete": {
     "action": "删除",

@@ -1,0 +1,270 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roost/data/repositories/listing_repository.dart';
+import 'package:roost/domain/listing_enums.dart';
+import 'package:roost/domain/listing_fields.dart';
+import 'package:roost/i18n/strings.g.dart';
+import 'package:roost/providers.dart';
+import 'package:roost/ui/listing_enum_labels.dart';
+import 'package:roost/ui/listing_field_labels.dart';
+import 'package:roost/ui/listing_form_page.dart';
+import 'package:roost/ui/listing_value_format.dart';
+
+/// 房源详情页：只读展示五个分区，右上角「编辑」回到表单。
+class ListingDetailPage extends ConsumerStatefulWidget {
+  const ListingDetailPage({super.key, required this.listingId});
+
+  final int listingId;
+
+  @override
+  ConsumerState<ListingDetailPage> createState() => _ListingDetailPageState();
+}
+
+class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
+  ListingDetail? _detail;
+  bool _loading = true;
+  bool _loadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final detail = await ref
+          .read(listingRepositoryProvider)
+          .getListing(widget.listingId);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _detail = detail;
+        _loading = false;
+        _loadFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+      });
+    }
+  }
+
+  Future<void> _edit(ListingDetail detail) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ListingFormPage(initialDraft: detail.toDraft()),
+      ),
+    );
+    if (saved == true && mounted) {
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = _detail;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.t.listingDetail.title),
+        actions: [
+          if (detail != null)
+            TextButton(
+              onPressed: () => _edit(detail),
+              child: Text(context.t.listingDetail.edit),
+            ),
+        ],
+      ),
+      body: _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_loadFailed) {
+      return Center(child: Text(context.t.listingDetail.loadFailed));
+    }
+    final detail = _detail;
+    if (detail == null) {
+      return Center(child: Text(context.t.listingDetail.notFound));
+    }
+    final draft = detail.toDraft();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final section in ListingSection.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _DetailSection(section: section, draft: draft),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({required this.section, required this.draft});
+
+  final ListingSection section;
+  final ListingDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = listingFieldsIn(section);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              listingSectionLabel(section),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final field in fields)
+              _DetailRow(
+                label: listingFieldLabel(field.key),
+                value: _fieldValue(context, field),
+              ),
+            if (section == ListingSection.overview)
+              _SourcesValue(
+                sources: [
+                  for (final source in draft.sources)
+                    if (isListingSourceFilled(source)) source,
+                ],
+              ),
+            if (fields.isEmpty && section != ListingSection.overview)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(context.t.common.notFilled),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fieldValue(BuildContext context, ListingFieldSpec field) {
+    final notFilled = context.t.common.notFilled;
+    final value = field.read(draft);
+    switch (field.kind) {
+      case ListingFieldKind.text:
+        final text = (value as String?)?.trim() ?? '';
+        return text.isEmpty ? notFilled : text;
+      case ListingFieldKind.integer:
+        if (value == null) {
+          return notFilled;
+        }
+        final unit = listingUnitLabel(field.unitKey);
+        return unit == null ? '$value' : '$value $unit';
+      case ListingFieldKind.real:
+        if (value == null) {
+          return notFilled;
+        }
+        final number = formatListingNumber(value as double);
+        final unit = listingUnitLabel(field.unitKey);
+        return unit == null ? number : '$number $unit';
+      case ListingFieldKind.boolean:
+        if (value == null) {
+          return notFilled;
+        }
+        return (value as bool) ? context.t.common.yes : context.t.common.no;
+      case ListingFieldKind.date:
+        if (value == null) {
+          return notFilled;
+        }
+        return formatListingDate(value as DateTime);
+      case ListingFieldKind.enumeration:
+        if (value == null) {
+          return notFilled;
+        }
+        return keyedEnumLabel(value as KeyedEnum);
+    }
+  }
+}
+
+class _SourcesValue extends StatelessWidget {
+  const _SourcesValue({required this.sources});
+
+  final List<ListingSourceDraft> sources;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              listingFieldLabel('sources'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          Expanded(
+            child: sources.isEmpty
+                ? Text(context.t.common.notFilled)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < sources.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i == sources.length - 1 ? 0 : 8,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (sources[i].platform?.trim().isNotEmpty ??
+                                  false)
+                                Text(sources[i].platform!.trim()),
+                              if (sources[i].linkOrNote?.trim().isNotEmpty ??
+                                  false)
+                                Text(sources[i].linkOrNote!.trim()),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+}

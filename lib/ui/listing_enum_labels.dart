@@ -122,3 +122,21 @@ extension SpaceTagLabel on SpaceTag {
     SpaceTag.exterior => t.enums.spaceTag.exterior,
   };
 }
+
+/// 按运行时的枚举类型取中文标签。
+String keyedEnumLabel(KeyedEnum value) => switch (value) {
+  RentalType rentalType => rentalType.label,
+  LandlordType landlordType => landlordType.label,
+  ViewingStatus viewingStatus => viewingStatus.label,
+  Orientation orientation => orientation.label,
+  DecorationLevel decorationLevel => decorationLevel.label,
+  Balcony balcony => balcony.label,
+  KitchenType kitchenType => kitchenType.label,
+  BathroomType bathroomType => bathroomType.label,
+  BillingMethod billingMethod => billingMethod.label,
+  FeePeriod feePeriod => feePeriod.label,
+  AgencyFeeType agencyFeeType => agencyFeeType.label,
+  MediaKind mediaKind => mediaKind.label,
+  SpaceTag spaceTag => spaceTag.label,
+  _ => value.key,
+};
