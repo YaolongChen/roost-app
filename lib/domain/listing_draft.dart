@@ -190,6 +190,11 @@ bool isListingSourceFilled(ListingSourceDraft source) {
       (source.linkOrNote?.trim().isNotEmpty ?? false);
 }
 
+/// 这一条固定费用至少填了名称、金额、周期中的一项。
+bool isExtraFeeFilled(ExtraFeeDraft fee) {
+  return fee.name.trim().isNotEmpty || fee.amount != null || fee.period != null;
+}
+
 /// 家电清单的一项：名称加数量。
 class ApplianceDraft {
   ApplianceDraft({required this.name, this.quantity = 1});

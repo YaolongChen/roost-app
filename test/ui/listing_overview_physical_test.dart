@@ -181,7 +181,14 @@ void main() {
     expect(find.text('建筑面积'), findsOneWidget);
 
     expect(find.text('这个分区暂未开放录入'), findsNothing);
-    for (final title in ['费用与租约条款', '室内配置与现场验房', '多媒体与主观决策']) {
+    expect(find.text('月租'), findsNothing);
+    await tapSection('费用与租约条款');
+    expect(find.text('月租'), findsOneWidget);
+    expect(find.text('这个分区暂未开放录入'), findsNothing);
+    await tapSection('费用与租约条款');
+    expect(find.text('月租'), findsNothing);
+
+    for (final title in ['室内配置与现场验房', '多媒体与主观决策']) {
       await tapSection(title);
       expect(find.text('这个分区暂未开放录入'), findsOneWidget);
       await tapSection(title);

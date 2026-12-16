@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/domain/listing_draft.dart';
+import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
@@ -35,12 +36,30 @@ class _SourceControllers {
   }
 }
 
+class _ExtraFeeControllers {
+  _ExtraFeeControllers(ExtraFeeDraft fee)
+    : name = TextEditingController(text: fee.name),
+      amount = TextEditingController(
+        text: fee.amount == null ? '' : formatListingNumber(fee.amount!),
+      );
+
+  final TextEditingController name;
+  final TextEditingController amount;
+
+  void dispose() {
+    name.dispose();
+    amount.dispose();
+  }
+}
+
 class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   final _formKey = GlobalKey<FormState>();
   late final ListingDraft _draft;
   final Map<String, TextEditingController> _controllers = {};
   final List<_SourceControllers> _sourceControllers = [];
   final List<_SourceControllers> _retiredSourceControllers = [];
+  final List<_ExtraFeeControllers> _extraFeeControllers = [];
+  final List<_ExtraFeeControllers> _retiredExtraFeeControllers = [];
   bool _saving = false;
 
   bool get _isEditing => _draft.id != null;
@@ -57,6 +76,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
     for (final source in _draft.sources) {
       _sourceControllers.add(_SourceControllers(source));
+    }
+    for (final fee in _draft.extraFees) {
+      _extraFeeControllers.add(_ExtraFeeControllers(fee));
     }
   }
 
@@ -89,6 +111,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
     for (final source in _retiredSourceControllers) {
       source.dispose();
+    }
+    for (final fee in _extraFeeControllers) {
+      fee.dispose();
+    }
+    for (final fee in _retiredExtraFeeControllers) {
+      fee.dispose();
     }
     super.dispose();
   }
@@ -144,10 +172,25 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
 
   Widget _buildSection(BuildContext context, ListingSection section) {
     final fields = listingFieldsIn(section);
-    final children = <Widget>[
-      for (final field in fields) _buildField(field),
-      if (section == ListingSection.overview) _buildSourcesEditor(context),
-      if (fields.isEmpty && section != ListingSection.overview)
+    final children = <Widget>[];
+    var extraFeesAdded = false;
+    for (final field in fields) {
+      if (section == ListingSection.costs &&
+          !extraFeesAdded &&
+          field.key == 'agencyFeeType') {
+        children.add(_buildExtraFeesEditor(context));
+        extraFeesAdded = true;
+      }
+      children.add(_buildField(field));
+    }
+    if (section == ListingSection.costs && !extraFeesAdded) {
+      children.add(_buildExtraFeesEditor(context));
+    }
+    if (section == ListingSection.overview) {
+      children.add(_buildSourcesEditor(context));
+    }
+    if (fields.isEmpty && section != ListingSection.overview) {
+      children.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Align(
@@ -155,7 +198,8 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
             child: Text(context.t.listingForm.sectionComingSoon),
           ),
         ),
-    ];
+      );
+    }
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
@@ -480,6 +524,163 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     });
   }
 
+  Widget _buildExtraFeesEditor(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                listingFieldLabel('extraFees'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _addExtraFee,
+              icon: const Icon(Icons.add),
+              label: Text(context.t.listingForm.addExtraFee),
+            ),
+          ],
+        ),
+        for (var i = 0; i < _draft.extraFees.length; i++)
+          _buildExtraFeeEditor(context, i),
+        if (_draft.extraFees.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(context.t.common.notFilled),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildExtraFeeEditor(BuildContext context, int index) {
+    final controllers = _extraFeeControllers[index];
+    final fee = _draft.extraFees[index];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: controllers.name,
+                      decoration: InputDecoration(
+                        labelText: listingFieldLabel('extraFeeName'),
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (value) {
+                        final trimmed = value.trim();
+                        setState(() {
+                          fee.name = trimmed;
+                        });
+                      },
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.t.listingForm.removeExtraFee,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _removeExtraFee(index),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: controllers.amount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: listingFieldLabel('extraFeeAmount'),
+                  suffixText: listingUnitLabel('yuan'),
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final text = (value ?? '').trim();
+                  if (text.isEmpty) {
+                    return null;
+                  }
+                  return double.tryParse(text) == null
+                      ? context.t.listingForm.numberInvalid
+                      : null;
+                },
+                onChanged: (value) {
+                  final trimmed = value.trim();
+                  setState(() {
+                    fee.amount = trimmed.isEmpty
+                        ? null
+                        : double.tryParse(trimmed);
+                  });
+                },
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<Object>(
+                initialValue: fee.period,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: listingFieldLabel('extraFeePeriod'),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: fee.period != null
+                      ? IconButton(
+                          tooltip: context.t.common.clear,
+                          icon: const Icon(Icons.clear),
+                          onPressed: () => _updateExtraFeePeriod(index, null),
+                        )
+                      : null,
+                ),
+                hint: Text(context.t.common.notFilled),
+                items: [
+                  for (final option in FeePeriod.values)
+                    DropdownMenuItem<Object>(
+                      value: option,
+                      child: Text(keyedEnumLabel(option)),
+                    ),
+                ],
+                onChanged: (value) => _updateExtraFeePeriod(index, value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _updateExtraFeePeriod(int index, Object? value) {
+    setState(() {
+      _draft.extraFees[index].period = value as FeePeriod?;
+    });
+  }
+
+  void _addExtraFee() {
+    setState(() {
+      final fee = ExtraFeeDraft(name: '');
+      _draft.extraFees.add(fee);
+      _extraFeeControllers.add(_ExtraFeeControllers(fee));
+    });
+  }
+
+  void _removeExtraFee(int index) {
+    setState(() {
+      _draft.extraFees.removeAt(index);
+      _retiredExtraFeeControllers.add(_extraFeeControllers.removeAt(index));
+    });
+  }
+
   Future<void> _save() async {
     if (_saving || !(_formKey.currentState?.validate() ?? false)) {
       return;
@@ -490,6 +691,13 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       if (!isListingSourceFilled(_draft.sources[i])) {
         _draft.sources.removeAt(i);
         _retiredSourceControllers.add(_sourceControllers.removeAt(i));
+      }
+    }
+    // 名称、金额、周期都没填的固定费用同样不保存。
+    for (var i = _draft.extraFees.length - 1; i >= 0; i--) {
+      if (!isExtraFeeFilled(_draft.extraFees[i])) {
+        _draft.extraFees.removeAt(i);
+        _retiredExtraFeeControllers.add(_extraFeeControllers.removeAt(i));
       }
     }
 
