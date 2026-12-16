@@ -1,0 +1,2 @@
+# 生成文件由工具按 LF 写出，固定成 LF，Windows 上开着 autocrlf 也不会被当成改动。
+*.g.dart text eol=lf

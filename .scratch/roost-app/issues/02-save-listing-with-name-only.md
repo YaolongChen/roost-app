@@ -27,7 +27,7 @@
 - 删除入口放在列表卡片上而不是详情页，因为这张票还没有详情页。票 03 做详情页时可能挪位置，逻辑都收在 `confirmAndDeleteListing` 一个函数里。
 - 删除是先删库、后删文件。文件清理失败时房源已经从列表消失，界面提示「房源已删除，但它的媒体文件没有清理干净」，可能留下孤儿文件；这个顺序由仓储的返回值决定，票 08 做媒体时再定。
 - 界面缝的测试里，真实文件 I/O 在 widget 测试的 fake async 里等不到，要交替 `tester.runAsync` 和 `tester.pump` 直到条件成立（共享夹具 `test/support/roost_app_harness.dart` 里的 `pumpUntil`）。
-- `tester.pageBack()` 在中文界面下找不到返回按钮：它先按英文 tooltip `Back` 找，找不到再找 `CupertinoNavigationBarBackButton`，而中文的返回按钮 tooltip 是「返回」。测试里改用 `find.byType(BackButton)`。
+- `tester.pageBack()` 在中文界面下找不到返回按钮：它先按英文 tooltip `Back` 找，找不到再找 `CupertinoNavigationBarBackButton`，而中文的返回按钮 tooltip 是「返回」。测试里改用 `find.byTooltip('返回')`。
 
 代码审查后的补充：
 

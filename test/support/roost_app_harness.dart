@@ -31,7 +31,7 @@ class RoostTestApp {
 ///
 /// 中文界面下 `tester.pageBack()` 找不到返回按钮：它先按英文 tooltip `Back` 找，
 /// 找不到再找 Cupertino 的返回按钮，而中文的返回按钮 tooltip 是「返回」；点返回用
-/// `find.byType(BackButton)` 或 `find.byTooltip('返回')`。
+/// `find.byTooltip('返回')`。
 Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
   final database = AppDatabase(NativeDatabase.memory());
   final mediaDirectory = (await tester.runAsync(

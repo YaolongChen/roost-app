@@ -13,3 +13,7 @@
 
 - 领域层和数据层不依赖 slang；枚举的界面标签放在 UI 层。
 - 枚举序列化用自定义 key，不用 slang 的翻译文本。
+
+## 测试
+
+- widget 测试按用户可见的文本、tooltip 或语义标签定位控件，不按项目内部组件类型定位（如 `find.byType(ListingCard)`）。
