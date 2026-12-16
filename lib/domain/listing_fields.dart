@@ -250,6 +250,107 @@ final List<ListingFieldSpec> listingFields = List.unmodifiable([
     read: (draft) => draft.bathroomWetDrySeparated,
     write: (draft, value) => draft.bathroomWetDrySeparated = value as bool?,
   ),
+  // 费用与租约条款
+  ListingFieldSpec(
+    key: 'monthlyRent',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.real,
+    unitKey: 'yuan',
+    read: (draft) => draft.monthlyRent,
+    write: (draft, value) => draft.monthlyRent = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'depositMonths',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.integer,
+    read: (draft) => draft.depositMonths,
+    write: (draft, value) => draft.depositMonths = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'paymentCycleMonths',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.integer,
+    read: (draft) => draft.paymentCycleMonths,
+    write: (draft, value) => draft.paymentCycleMonths = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'waterBillingMethod',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.enumeration,
+    enumValues: BillingMethod.values,
+    read: (draft) => draft.waterBillingMethod,
+    write: (draft, value) => draft.waterBillingMethod = value as BillingMethod?,
+  ),
+  ListingFieldSpec(
+    key: 'waterUnitPrice',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.real,
+    read: (draft) => draft.waterUnitPrice,
+    write: (draft, value) => draft.waterUnitPrice = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'waterMonthlyEstimate',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.real,
+    unitKey: 'yuan',
+    read: (draft) => draft.waterMonthlyEstimate,
+    write: (draft, value) => draft.waterMonthlyEstimate = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'electricityBillingMethod',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.enumeration,
+    enumValues: BillingMethod.values,
+    read: (draft) => draft.electricityBillingMethod,
+    write: (draft, value) =>
+        draft.electricityBillingMethod = value as BillingMethod?,
+  ),
+  ListingFieldSpec(
+    key: 'electricityUnitPrice',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.real,
+    read: (draft) => draft.electricityUnitPrice,
+    write: (draft, value) => draft.electricityUnitPrice = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'electricityMonthlyEstimate',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.real,
+    unitKey: 'yuan',
+    read: (draft) => draft.electricityMonthlyEstimate,
+    write: (draft, value) =>
+        draft.electricityMonthlyEstimate = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'agencyFeeType',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.enumeration,
+    enumValues: AgencyFeeType.values,
+    read: (draft) => draft.agencyFeeType,
+    write: (draft, value) => draft.agencyFeeType = value as AgencyFeeType?,
+  ),
+  ListingFieldSpec(
+    key: 'agencyFeeValue',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.real,
+    read: (draft) => draft.agencyFeeValue,
+    write: (draft, value) => draft.agencyFeeValue = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'minLeaseMonths',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.integer,
+    unitKey: 'month',
+    read: (draft) => draft.minLeaseMonths,
+    write: (draft, value) => draft.minLeaseMonths = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'availableFrom',
+    section: ListingSection.costs,
+    kind: ListingFieldKind.date,
+    read: (draft) => draft.availableFrom,
+    write: (draft, value) => draft.availableFrom = value as DateTime?,
+  ),
 ]);
 
 /// 某个分区里已登记的标量字段。
@@ -260,10 +361,50 @@ List<ListingFieldSpec> listingFieldsIn(ListingSection section) {
   ];
 }
 
+/// 分区里的一项展示内容：一个标量字段，或额外固定费用清单。
+sealed class ListingSectionEntry {
+  const ListingSectionEntry();
+}
+
+class ListingFieldEntry extends ListingSectionEntry {
+  const ListingFieldEntry(this.field);
+
+  final ListingFieldSpec field;
+}
+
+class ListingExtraFeesEntry extends ListingSectionEntry {
+  const ListingExtraFeesEntry();
+}
+
+/// 分区按界面展示顺序排列的条目。
+///
+/// 标量字段按登记顺序；费用分区的额外固定费用清单排在 `agencyFeeType` 之前，
+/// 即水费、电费之后、中介费之前。
+List<ListingSectionEntry> listingSectionEntries(ListingSection section) {
+  final entries = <ListingSectionEntry>[];
+  if (section != ListingSection.costs) {
+    for (final field in listingFieldsIn(section)) {
+      entries.add(ListingFieldEntry(field));
+    }
+    return entries;
+  }
+  for (final field in listingFieldsIn(section)) {
+    if (field.key == 'agencyFeeType') {
+      entries.add(const ListingExtraFeesEntry());
+    }
+    entries.add(ListingFieldEntry(field));
+  }
+  return entries;
+}
+
 /// 一个分区里至少填了一项（标量字段或房源来源）就算已填。
 bool listingSectionIsFilled(ListingDraft draft, ListingSection section) {
   if (section == ListingSection.overview &&
       draft.sources.any(isListingSourceFilled)) {
+    return true;
+  }
+  if (section == ListingSection.costs &&
+      draft.extraFees.any(isExtraFeeFilled)) {
     return true;
   }
   return listingFieldsIn(section).any((field) => field.isFilled(draft));

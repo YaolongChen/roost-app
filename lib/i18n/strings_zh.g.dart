@@ -261,6 +261,54 @@ class Translations$fields$zh {
 	/// zh: '月租'
 	String get monthlyRent => '月租';
 
+	/// zh: '押金月数'
+	String get depositMonths => '押金月数';
+
+	/// zh: '付款周期月数'
+	String get paymentCycleMonths => '付款周期月数';
+
+	/// zh: '水费计费方式'
+	String get waterBillingMethod => '水费计费方式';
+
+	/// zh: '水费单价'
+	String get waterUnitPrice => '水费单价';
+
+	/// zh: '水费月均估算'
+	String get waterMonthlyEstimate => '水费月均估算';
+
+	/// zh: '电费计费方式'
+	String get electricityBillingMethod => '电费计费方式';
+
+	/// zh: '电费单价'
+	String get electricityUnitPrice => '电费单价';
+
+	/// zh: '电费月均估算'
+	String get electricityMonthlyEstimate => '电费月均估算';
+
+	/// zh: '额外固定费用'
+	String get extraFees => '额外固定费用';
+
+	/// zh: '费用名称'
+	String get extraFeeName => '费用名称';
+
+	/// zh: '金额'
+	String get extraFeeAmount => '金额';
+
+	/// zh: '周期'
+	String get extraFeePeriod => '周期';
+
+	/// zh: '中介费类型'
+	String get agencyFeeType => '中介费类型';
+
+	/// zh: '中介费数值'
+	String get agencyFeeValue => '中介费数值';
+
+	/// zh: '最短起租期'
+	String get minLeaseMonths => '最短起租期';
+
+	/// zh: '可入住日期'
+	String get availableFrom => '可入住日期';
+
 	/// zh: '综合评分'
 	String get overallRating => '综合评分';
 }
@@ -275,6 +323,9 @@ class Translations$units$zh {
 
 	/// zh: '元'
 	String get yuan => '元';
+
+	/// zh: '月'
+	String get month => '月';
 
 	/// zh: '平方米'
 	String get squareMeter => '平方米';
@@ -327,6 +378,12 @@ class Translations$listingForm$zh {
 	/// zh: '删除来源'
 	String get removeSource => '删除来源';
 
+	/// zh: '添加固定费用'
+	String get addExtraFee => '添加固定费用';
+
+	/// zh: '删除固定费用'
+	String get removeExtraFee => '删除固定费用';
+
 	/// zh: '请输入整数'
 	String get integerInvalid => '请输入整数';
 
@@ -356,6 +413,24 @@ class Translations$listingDetail$zh {
 
 	/// zh: '加载失败'
 	String get loadFailed => '加载失败';
+
+	/// zh: '月均总成本'
+	String get monthlyTotalCost => '月均总成本';
+
+	/// zh: '首月总支出'
+	String get firstMonthTotalCost => '首月总支出';
+
+	/// zh: '无法计算'
+	String get uncomputable => '无法计算';
+
+	/// zh: '缺'
+	String get missingPrefix => '缺';
+
+	/// zh: '未含水电'
+	String get utilitiesNotIncluded => '未含水电';
+
+	/// zh: '未命名固定费用'
+	String get unnamedExtraFee => '未命名固定费用';
 }
 
 // Path: listingDelete
@@ -742,8 +817,25 @@ extension on Translations {
 			'fields.bathroomType' => '卫生间类型',
 			'fields.bathroomWetDrySeparated' => '干湿分离',
 			'fields.monthlyRent' => '月租',
+			'fields.depositMonths' => '押金月数',
+			'fields.paymentCycleMonths' => '付款周期月数',
+			'fields.waterBillingMethod' => '水费计费方式',
+			'fields.waterUnitPrice' => '水费单价',
+			'fields.waterMonthlyEstimate' => '水费月均估算',
+			'fields.electricityBillingMethod' => '电费计费方式',
+			'fields.electricityUnitPrice' => '电费单价',
+			'fields.electricityMonthlyEstimate' => '电费月均估算',
+			'fields.extraFees' => '额外固定费用',
+			'fields.extraFeeName' => '费用名称',
+			'fields.extraFeeAmount' => '金额',
+			'fields.extraFeePeriod' => '周期',
+			'fields.agencyFeeType' => '中介费类型',
+			'fields.agencyFeeValue' => '中介费数值',
+			'fields.minLeaseMonths' => '最短起租期',
+			'fields.availableFrom' => '可入住日期',
 			'fields.overallRating' => '综合评分',
 			'units.yuan' => '元',
+			'units.month' => '月',
 			'units.squareMeter' => '平方米',
 			'units.point' => '分',
 			'units.room' => '室',
@@ -758,6 +850,8 @@ extension on Translations {
 			'listingForm.filledPrefix' => '已填',
 			'listingForm.addSource' => '添加来源',
 			'listingForm.removeSource' => '删除来源',
+			'listingForm.addExtraFee' => '添加固定费用',
+			'listingForm.removeExtraFee' => '删除固定费用',
 			'listingForm.integerInvalid' => '请输入整数',
 			'listingForm.numberInvalid' => '请输入数字',
 			'listingForm.sectionComingSoon' => '这个分区暂未开放录入',
@@ -765,6 +859,12 @@ extension on Translations {
 			'listingDetail.edit' => '编辑',
 			'listingDetail.notFound' => '房源不存在',
 			'listingDetail.loadFailed' => '加载失败',
+			'listingDetail.monthlyTotalCost' => '月均总成本',
+			'listingDetail.firstMonthTotalCost' => '首月总支出',
+			'listingDetail.uncomputable' => '无法计算',
+			'listingDetail.missingPrefix' => '缺',
+			'listingDetail.utilitiesNotIncluded' => '未含水电',
+			'listingDetail.unnamedExtraFee' => '未命名固定费用',
 			'listingDelete.action' => '删除',
 			'listingDelete.title' => '删除房源',
 			'listingDelete.message' => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。',

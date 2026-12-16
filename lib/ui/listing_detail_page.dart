@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
+import 'package:roost/domain/derived_metrics.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/i18n/strings.g.dart';
@@ -101,6 +102,10 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _CostMetricsCard(draft: draft),
+          ),
           for (final section in ListingSection.values)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -112,6 +117,92 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
   }
 }
 
+/// 详情页顶部的两个派生指标：月均总成本、首月总支出。
+class _CostMetricsCard extends StatelessWidget {
+  const _CostMetricsCard({required this.draft});
+
+  final ListingDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _DetailRow(
+              label: context.t.listingDetail.monthlyTotalCost,
+              value: _monthlyValue(context),
+            ),
+            _DetailRow(
+              label: context.t.listingDetail.firstMonthTotalCost,
+              value: _firstMonthValue(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _monthlyValue(BuildContext context) {
+    final result = monthlyTotalCost(draft);
+    return switch (result) {
+      UnavailableTotalCost(:final missing) => _unavailable(context, missing),
+      ComputedMonthlyCost(:final amount, :final includesUtilities) =>
+        includesUtilities
+            ? _money(context, amount)
+            : '${_money(context, amount)}（${context.t.listingDetail.utilitiesNotIncluded}）',
+      ComputedTotalCost(:final amount) => _money(context, amount),
+    };
+  }
+
+  String _firstMonthValue(BuildContext context) {
+    final result = firstMonthTotalCost(draft);
+    return switch (result) {
+      UnavailableTotalCost(:final missing) => _unavailable(context, missing),
+      ComputedTotalCost(:final amount) => _money(context, amount),
+    };
+  }
+
+  String _money(BuildContext context, double amount) =>
+      '${formatListingMoney(amount)} ${context.t.units.yuan}';
+
+  String _unavailable(BuildContext context, List<MissingCostInput> missing) {
+    final items = [for (final gap in missing) _missingText(context, gap)];
+    return '${context.t.listingDetail.uncomputable}'
+        '（${context.t.listingDetail.missingPrefix}${items.join('、')}）';
+  }
+
+  String _missingText(BuildContext context, MissingCostInput gap) {
+    return switch (gap) {
+      MissingCostField(:final field) => _fieldText(context, field),
+      MissingExtraFeeInput(:final name, :final part) => _extraFeeText(
+        context,
+        name,
+        part,
+      ),
+    };
+  }
+
+  String _fieldText(BuildContext context, CostField field) {
+    // CostField 的枚举名与字段登记表的键一致。
+    return listingFieldLabel(field.name);
+  }
+
+  String _extraFeeText(BuildContext context, String? name, ExtraFeePart part) {
+    final trimmed = name?.trim() ?? '';
+    final feeName = trimmed.isEmpty
+        ? context.t.listingDetail.unnamedExtraFee
+        : trimmed;
+    final partLabel = switch (part) {
+      ExtraFeePart.amount => context.t.fields.extraFeeAmount,
+      ExtraFeePart.period => context.t.fields.extraFeePeriod,
+    };
+    return '「$feeName」的$partLabel';
+  }
+}
+
 class _DetailSection extends StatelessWidget {
   const _DetailSection({required this.section, required this.draft});
 
@@ -120,36 +211,55 @@ class _DetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fields = listingFieldsIn(section);
+    final entries = listingSectionEntries(section);
+    final fees = [
+      for (final fee in draft.extraFees)
+        if (isExtraFeeFilled(fee)) fee,
+    ];
+    final children = <Widget>[
+      Text(
+        listingSectionLabel(section),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      const SizedBox(height: 8),
+    ];
+    for (final entry in entries) {
+      switch (entry) {
+        case ListingFieldEntry(:final field):
+          children.add(
+            _DetailRow(
+              label: listingFieldLabel(field.key),
+              value: _fieldValue(context, field),
+            ),
+          );
+        case ListingExtraFeesEntry():
+          children.add(_ExtraFeesValue(fees: fees));
+      }
+    }
+    if (section == ListingSection.overview) {
+      children.add(
+        _SourcesValue(
+          sources: [
+            for (final source in draft.sources)
+              if (isListingSourceFilled(source)) source,
+          ],
+        ),
+      );
+    }
+    if (entries.isEmpty && section != ListingSection.overview) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(context.t.common.notFilled),
+        ),
+      );
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              listingSectionLabel(section),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            for (final field in fields)
-              _DetailRow(
-                label: listingFieldLabel(field.key),
-                value: _fieldValue(context, field),
-              ),
-            if (section == ListingSection.overview)
-              _SourcesValue(
-                sources: [
-                  for (final source in draft.sources)
-                    if (isListingSourceFilled(source)) source,
-                ],
-              ),
-            if (fields.isEmpty && section != ListingSection.overview)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(context.t.common.notFilled),
-              ),
-          ],
+          children: children,
         ),
       ),
     );
@@ -242,6 +352,70 @@ class _SourcesValue extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ExtraFeesValue extends StatelessWidget {
+  const _ExtraFeesValue({required this.fees});
+
+  final List<ExtraFeeDraft> fees;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              listingFieldLabel('extraFees'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          Expanded(
+            child: fees.isEmpty
+                ? Text(context.t.common.notFilled)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < fees.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i == fees.length - 1 ? 0 : 8,
+                          ),
+                          child: Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                fees[i].name.trim().isEmpty
+                                    ? context.t.listingDetail.unnamedExtraFee
+                                    : fees[i].name.trim(),
+                              ),
+                              Text(_amountText(context, fees[i].amount)),
+                              Text(
+                                fees[i].period == null
+                                    ? context.t.common.notFilled
+                                    : keyedEnumLabel(fees[i].period!),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _amountText(BuildContext context, double? amount) {
+    if (amount == null) {
+      return context.t.common.notFilled;
+    }
+    return '${formatListingNumber(amount)} ${context.t.units.yuan}';
   }
 }
 

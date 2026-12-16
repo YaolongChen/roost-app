@@ -3,36 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/listing_enums.dart';
 
+import '../support/form_helpers.dart';
 import '../support/roost_app_harness.dart';
-
-Finder textField(String label) => find.widgetWithText(TextFormField, label);
-
-Finder dropdownField(String label) => find.ancestor(
-  of: find.text(label),
-  matching: find.byType(DropdownButtonFormField<Object>),
-);
-
-Future<void> enterField(WidgetTester tester, String label, String value) async {
-  final finder = textField(label);
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.enterText(finder, value);
-  await tester.pump();
-}
-
-Future<void> selectOption(
-  WidgetTester tester,
-  String label,
-  String option,
-) async {
-  final finder = dropdownField(label);
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(option).last);
-  await tester.pumpAndSettle();
-}
 
 void main() {
   testWidgets('录入两个分区的字段并保存后，详情页显示这些值', (tester) async {
@@ -181,7 +153,14 @@ void main() {
     expect(find.text('建筑面积'), findsOneWidget);
 
     expect(find.text('这个分区暂未开放录入'), findsNothing);
-    for (final title in ['费用与租约条款', '室内配置与现场验房', '多媒体与主观决策']) {
+    expect(find.text('月租'), findsNothing);
+    await tapSection('费用与租约条款');
+    expect(find.text('月租'), findsOneWidget);
+    expect(find.text('这个分区暂未开放录入'), findsNothing);
+    await tapSection('费用与租约条款');
+    expect(find.text('月租'), findsNothing);
+
+    for (final title in ['室内配置与现场验房', '多媒体与主观决策']) {
       await tapSection(title);
       expect(find.text('这个分区暂未开放录入'), findsOneWidget);
       await tapSection(title);
