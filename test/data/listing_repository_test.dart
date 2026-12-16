@@ -127,7 +127,10 @@ void main() {
           ExtraFeeDraft(name: '宽带初装', amount: 300, period: FeePeriod.oneTime),
         ],
         sources: [
-          ListingSourceDraft(platform: '贝壳', linkOrNote: 'https://example.com/1'),
+          ListingSourceDraft(
+            platform: '贝壳',
+            linkOrNote: 'https://example.com/1',
+          ),
           ListingSourceDraft(platform: '小红书', linkOrNote: '房东直发'),
         ],
         appliances: [
@@ -264,19 +267,11 @@ void main() {
     expect(detail.appliances[2].quantity, 1);
 
     expect([for (final pro in detail.pros) pro.content], ['采光好', '离地铁近']);
-    expect(
-      [for (final con in detail.cons) con.content],
-      ['夜间噪音大', '没有独立储物间'],
-    );
+    expect([for (final con in detail.cons) con.content], ['夜间噪音大', '没有独立储物间']);
 
     expect(
       [for (final item in detail.media) item.kind],
-      [
-        MediaKind.photo,
-        MediaKind.photo,
-        MediaKind.video,
-        MediaKind.floorPlan,
-      ],
+      [MediaKind.photo, MediaKind.photo, MediaKind.video, MediaKind.floorPlan],
     );
     expect(detail.media[0].relativePath, 'media/1/living.jpg');
     expect(detail.media[0].isCover, isTrue);
@@ -523,7 +518,11 @@ void main() {
     final listingId = await db
         .into(db.listings)
         .insert(
-          ListingsCompanion.insert(name: '直接写库', createdAt: now, updatedAt: now),
+          ListingsCompanion.insert(
+            name: '直接写库',
+            createdAt: now,
+            updatedAt: now,
+          ),
         );
     await db
         .into(db.listingAppliances)
@@ -574,15 +573,12 @@ void main() {
       throwsArgumentError,
     );
     expect(
-      () => repository.saveListing(
-        ListingDraft(name: '等级越界', hygieneLevel: 0),
-      ),
+      () => repository.saveListing(ListingDraft(name: '等级越界', hygieneLevel: 0)),
       throwsArgumentError,
     );
     expect(
-      () => repository.saveListing(
-        ListingDraft(name: '评分越界', overallRating: 11),
-      ),
+      () =>
+          repository.saveListing(ListingDraft(name: '评分越界', overallRating: 11)),
       throwsArgumentError,
     );
 
@@ -601,9 +597,7 @@ void main() {
         () => repository.saveListing(
           ListingDraft(
             name: '绝对路径',
-            media: [
-              MediaDraft(kind: MediaKind.photo, relativePath: absolute),
-            ],
+            media: [MediaDraft(kind: MediaKind.photo, relativePath: absolute)],
           ),
         ),
         throwsArgumentError,

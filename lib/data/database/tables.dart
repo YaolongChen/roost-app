@@ -15,10 +15,8 @@ class Listings extends Table {
   RealColumn get latitude => real().nullable()();
   IntColumn get nearestDoorDistanceMeters => integer().nullable()();
   TextColumn get fullAddressText => text().nullable()();
-  TextColumn get rentalType =>
-      text().nullable().map(rentalTypeConverter)();
-  TextColumn get landlordType =>
-      text().nullable().map(landlordTypeConverter)();
+  TextColumn get rentalType => text().nullable().map(rentalTypeConverter)();
+  TextColumn get landlordType => text().nullable().map(landlordTypeConverter)();
   TextColumn get viewingStatus => text()
       .map(const ViewingStatusConverter())
       .clientDefault(() => ViewingStatus.toView.key)();
@@ -42,8 +40,7 @@ class Listings extends Table {
   TextColumn get balcony => text().nullable().map(balconyConverter)();
   TextColumn get kitchenType => text().nullable().map(kitchenTypeConverter)();
   IntColumn get bathroomCount => integer().nullable()();
-  TextColumn get bathroomType =>
-      text().nullable().map(bathroomTypeConverter)();
+  TextColumn get bathroomType => text().nullable().map(bathroomTypeConverter)();
   BoolColumn get bathroomWetDrySeparated => boolean().nullable()();
 
   // 费用与租约条款

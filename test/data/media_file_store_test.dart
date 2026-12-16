@@ -30,8 +30,9 @@ void main() {
   });
 
   test('相对路径逃出基准目录时拒绝，基准目录外的文件不受影响', () async {
-    final outside = File('${root.path}/../${p.basename(root.path)}_outside/secret.jpg')
-      ..createSync(recursive: true);
+    final outside = File(
+      '${root.path}/../${p.basename(root.path)}_outside/secret.jpg',
+    )..createSync(recursive: true);
     addTearDown(() => outside.parent.deleteSync(recursive: true));
 
     await expectLater(

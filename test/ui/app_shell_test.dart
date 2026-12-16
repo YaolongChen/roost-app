@@ -5,9 +5,7 @@ import 'package:roost/ui/settings_page.dart';
 import '../support/roost_app_harness.dart';
 
 void main() {
-  testWidgets('启动后底部有房源和设置两个 tab，房源页有房源列表和分组列表两个子 tab', (
-    tester,
-  ) async {
+  testWidgets('启动后底部有房源和设置两个 tab，房源页有房源列表和分组列表两个子 tab', (tester) async {
     await pumpRoostApp(tester);
 
     final navigationBar = find.byType(NavigationBar);

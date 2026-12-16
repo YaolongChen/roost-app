@@ -157,9 +157,7 @@ class SpaceTagsConverter extends TypeConverter<List<SpaceTag>, String> {
 }
 
 /// 可空列用的转换器：空值原样存成 NULL。
-const rentalTypeConverter = NullAwareTypeConverter.wrap(
-  RentalTypeConverter(),
-);
+const rentalTypeConverter = NullAwareTypeConverter.wrap(RentalTypeConverter());
 const landlordTypeConverter = NullAwareTypeConverter.wrap(
   LandlordTypeConverter(),
 );

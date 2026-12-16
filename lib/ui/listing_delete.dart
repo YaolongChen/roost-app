@@ -41,9 +41,8 @@ Future<void> confirmAndDeleteListing(
     paths = await repository.deleteListing(listingId);
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(failedMessage)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failedMessage)));
     }
     return;
   }
@@ -53,9 +52,8 @@ Future<void> confirmAndDeleteListing(
     await mediaFileStore.deleteFiles(paths);
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(filesFailedMessage)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(filesFailedMessage)));
     }
   }
 }
