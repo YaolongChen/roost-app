@@ -11,3 +11,7 @@
 ### Domain docs
 
 单上下文：根目录 `GLOSSARY.md` + `docs/adr/`。见 `docs/agents/domain.md`。
+
+### 提交与 CI
+
+master 受保护：改动走分支加 PR，`.github/workflows/ci.yml` 里的 `check` 通过后再合并。
