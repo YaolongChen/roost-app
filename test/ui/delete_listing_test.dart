@@ -9,18 +9,6 @@ import 'package:roost/ui/listing_card.dart';
 
 import '../support/roost_app_harness.dart';
 
-/// 界面里的文件清理是真实 I/O：widget 测试的 fake async 里等不到它，
-/// 要交替给真实事件循环一点时间、再 pump 冲掉 fake async 里的回调，直到 [done] 成立。
-Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
-  for (var i = 0; i < 100 && !done(); i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
-    await tester.pump();
-  }
-  await tester.pumpAndSettle();
-}
-
 /// 打开这条房源的删除确认。
 Future<void> openDeleteConfirmation(WidgetTester tester, String name) async {
   final card = find.ancestor(

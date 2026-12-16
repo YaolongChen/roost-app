@@ -25,6 +25,13 @@ class RoostTestApp {
 /// 用例结束时先卸载应用、再关库。顺序不能反：监听数据库的流在最后一个监听者
 /// 取消时会排一个零时长定时器，widget 树不先卸载的话，测试会报
 /// "A Timer is still pending"，随后卡在收尾里关不掉库。
+///
+/// widget 测试跑在 fake async 里，直接 await 真实文件 I/O 会挂起：临时目录的创建和
+/// 清理用 [WidgetTester.runAsync] 包住，等界面触发的文件操作用 [pumpUntil]。
+///
+/// 中文界面下 `tester.pageBack()` 找不到返回按钮：它先按英文 tooltip `Back` 找，
+/// 找不到再找 Cupertino 的返回按钮，而中文的返回按钮 tooltip 是「返回」；点返回用
+/// `find.byType(BackButton)` 或 `find.byTooltip('返回')`。
 Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
   final database = AppDatabase(NativeDatabase.memory());
   final mediaDirectory = (await tester.runAsync(
@@ -52,4 +59,16 @@ Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 
   return RoostTestApp(database: database, mediaDirectory: mediaDirectory);
+}
+
+/// 等到 [done] 成立：界面里的文件操作是真实 I/O，widget 测试的 fake async 里等不到它，
+/// 要交替给真实事件循环一点时间、再 pump 冲掉 fake async 里的回调。
+Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
 }
