@@ -19,6 +19,7 @@ class ListingFieldSpec {
     required this.write,
     this.enumValues = const [],
     this.required = false,
+    this.clearable = true,
     this.unitKey,
     this.filledWhen,
   });
@@ -40,6 +41,9 @@ class ListingFieldSpec {
 
   /// 必填字段（目前只有名称）。
   final bool required;
+
+  /// 选中后能否清空回未填；看房状态有默认值，不能清空。
+  final bool clearable;
 
   /// 单位文案的键；没有单位时为空。
   final String? unitKey;
@@ -100,6 +104,7 @@ final List<ListingFieldSpec> listingFields = List.unmodifiable([
     read: (draft) => draft.viewingStatus,
     write: (draft, value) =>
         draft.viewingStatus = (value as ViewingStatus?) ?? ViewingStatus.toView,
+    clearable: false,
     filledWhen: (draft) => draft.viewingStatus != ViewingStatus.toView,
   ),
   ListingFieldSpec(

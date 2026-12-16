@@ -303,7 +303,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   }
 
   InputDecoration _dropdownDecoration(ListingFieldSpec field, String label) {
-    final canClear = field.key != 'viewingStatus' && field.read(_draft) != null;
+    final canClear = field.clearable && field.read(_draft) != null;
     return InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),
