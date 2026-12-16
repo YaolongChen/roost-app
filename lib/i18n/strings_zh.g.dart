@@ -45,6 +45,11 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$nav$zh nav = Translations$nav$zh._(_root);
 	late final Translations$listingsPage$zh listingsPage = Translations$listingsPage$zh._(_root);
 	late final Translations$settingsPage$zh settingsPage = Translations$settingsPage$zh._(_root);
+	late final Translations$fields$zh fields = Translations$fields$zh._(_root);
+	late final Translations$units$zh units = Translations$units$zh._(_root);
+	late final Translations$listingForm$zh listingForm = Translations$listingForm$zh._(_root);
+	late final Translations$listingCard$zh listingCard = Translations$listingCard$zh._(_root);
+	late final Translations$listingDelete$zh listingDelete = Translations$listingDelete$zh._(_root);
 	late final Translations$enums$zh enums = Translations$enums$zh._(_root);
 }
 
@@ -92,6 +97,9 @@ class Translations$listingsPage$zh {
 	/// zh: '分组列表'
 	String get groupsTab => '分组列表';
 
+	/// zh: '新建房源'
+	String get newListing => '新建房源';
+
 	/// zh: '还没有房源'
 	String get empty => '还没有房源';
 
@@ -112,6 +120,123 @@ class Translations$settingsPage$zh {
 
 	/// zh: '设置'
 	String get title => '设置';
+}
+
+// Path: fields
+class Translations$fields$zh {
+	Translations$fields$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '名称'
+	String get name => '名称';
+
+	/// zh: '看房状态'
+	String get viewingStatus => '看房状态';
+
+	/// zh: '月租'
+	String get monthlyRent => '月租';
+
+	/// zh: '户型'
+	String get layout => '户型';
+
+	/// zh: '建筑面积'
+	String get buildingArea => '建筑面积';
+
+	/// zh: '综合评分'
+	String get overallRating => '综合评分';
+}
+
+// Path: units
+class Translations$units$zh {
+	Translations$units$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '元'
+	String get yuan => '元';
+
+	/// zh: '平方米'
+	String get squareMeter => '平方米';
+
+	/// zh: '分'
+	String get point => '分';
+
+	/// zh: '室'
+	String get room => '室';
+
+	/// zh: '厅'
+	String get hall => '厅';
+
+	/// zh: '卫'
+	String get bathroom => '卫';
+}
+
+// Path: listingForm
+class Translations$listingForm$zh {
+	Translations$listingForm$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '新建房源'
+	String get newTitle => '新建房源';
+
+	/// zh: '保存'
+	String get save => '保存';
+
+	/// zh: '请填写房源名称'
+	String get nameRequired => '请填写房源名称';
+
+	/// zh: '保存失败'
+	String get saveFailed => '保存失败';
+}
+
+// Path: listingCard
+class Translations$listingCard$zh {
+	Translations$listingCard$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '未填'
+	String get notFilled => '未填';
+}
+
+// Path: listingDelete
+class Translations$listingDelete$zh {
+	Translations$listingDelete$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '删除'
+	String get action => '删除';
+
+	/// zh: '删除房源'
+	String get title => '删除房源';
+
+	/// zh: '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。'
+	String get message => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。';
+
+	/// zh: '删除'
+	String get confirm => '删除';
+
+	/// zh: '取消'
+	String get cancel => '取消';
+
+	/// zh: '删除失败'
+	String get failed => '删除失败';
+
+	/// zh: '房源已删除，但它的媒体文件没有清理干净'
+	String get filesFailed => '房源已删除，但它的媒体文件没有清理干净';
 }
 
 // Path: enums
@@ -426,10 +551,35 @@ extension on Translations {
 			'listingsPage.title' => '房源',
 			'listingsPage.listTab' => '房源列表',
 			'listingsPage.groupsTab' => '分组列表',
+			'listingsPage.newListing' => '新建房源',
 			'listingsPage.empty' => '还没有房源',
 			'listingsPage.groupsEmpty' => '还没有分组',
 			'listingsPage.loadFailed' => '加载失败',
 			'settingsPage.title' => '设置',
+			'fields.name' => '名称',
+			'fields.viewingStatus' => '看房状态',
+			'fields.monthlyRent' => '月租',
+			'fields.layout' => '户型',
+			'fields.buildingArea' => '建筑面积',
+			'fields.overallRating' => '综合评分',
+			'units.yuan' => '元',
+			'units.squareMeter' => '平方米',
+			'units.point' => '分',
+			'units.room' => '室',
+			'units.hall' => '厅',
+			'units.bathroom' => '卫',
+			'listingForm.newTitle' => '新建房源',
+			'listingForm.save' => '保存',
+			'listingForm.nameRequired' => '请填写房源名称',
+			'listingForm.saveFailed' => '保存失败',
+			'listingCard.notFilled' => '未填',
+			'listingDelete.action' => '删除',
+			'listingDelete.title' => '删除房源',
+			'listingDelete.message' => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。',
+			'listingDelete.confirm' => '删除',
+			'listingDelete.cancel' => '取消',
+			'listingDelete.failed' => '删除失败',
+			'listingDelete.filesFailed' => '房源已删除，但它的媒体文件没有清理干净',
 			'enums.rentalType.whole' => '整租',
 			'enums.rentalType.shared' => '合租',
 			'enums.rentalType.studio' => '开间',
