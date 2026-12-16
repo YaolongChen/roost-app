@@ -19,6 +19,7 @@ jobs:
           cache: true
 
       - name: 缓存 Gradle
+        if: github.event_name == 'push'
         uses: actions/cache@v6
         with:
           path: |
@@ -29,6 +30,7 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: 缓存 Gradle 构建缓存
+        if: github.event_name == 'push'
         uses: actions/cache@v6
         with:
           path: ~/.gradle/caches/build-cache-1
@@ -65,4 +67,5 @@ jobs:
         run: timeout 5m flutter test
 
       - name: 构建 Android
+        if: github.event_name == 'push'
         run: flutter build apk --debug
