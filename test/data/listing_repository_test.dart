@@ -392,7 +392,14 @@ void main() {
 
   test('删除房源会清掉它的子记录和分组关联，并返回媒体文件路径', () async {
     final groupId = await repository.createGroup('朝阳');
-    final otherId = await repository.saveListing(ListingDraft(name: '别的房源'));
+    final otherId = await repository.saveListing(
+      ListingDraft(
+        name: '别的房源',
+        media: [
+          MediaDraft(kind: MediaKind.photo, relativePath: 'media/other.jpg'),
+        ],
+      ),
+    );
     final id = await repository.saveListing(
       ListingDraft(
         name: '要删掉的房源',
@@ -422,11 +429,13 @@ void main() {
     expect(await db.select(db.listingExtraFees).get(), isEmpty);
     expect(await db.select(db.listingSources).get(), isEmpty);
     expect(await db.select(db.listingAppliances).get(), isEmpty);
-    expect(await db.select(db.mediaItems).get(), isEmpty);
     expect(await db.select(db.listingGroups).get(), isEmpty);
-    // 分组本身和别的房源不受影响
+    // 分组、别的房源和它的媒体都不受影响
     expect(await repository.getGroups(), hasLength(1));
     expect(await repository.getListing(otherId), isNotNull);
+    final otherMedia = await db.select(db.mediaItems).get();
+    expect(otherMedia, hasLength(1));
+    expect(otherMedia.single.relativePath, 'media/other.jpg');
   });
 
   test('名称为空或只有空白时拒绝保存', () async {

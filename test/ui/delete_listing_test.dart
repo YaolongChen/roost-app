@@ -1,23 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/listing_enums.dart';
-import 'package:roost/ui/listing_card.dart';
 
 import '../support/roost_app_harness.dart';
 
-/// 打开这条房源的删除确认。
-Future<void> openDeleteConfirmation(WidgetTester tester, String name) async {
-  final card = find.ancestor(
-    of: find.text(name),
-    matching: find.byType(ListingCard),
-  );
-  await tester.tap(
-    find.descendant(of: card, matching: find.byIcon(Icons.delete_outline)),
-  );
+/// 打开当前这条房源的删除确认。
+Future<void> openDeleteConfirmation(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('删除'));
   await tester.pumpAndSettle();
 }
 
@@ -31,7 +23,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await openDeleteConfirmation(tester, '阳光里两居');
+    await openDeleteConfirmation(tester);
 
     expect(find.text('删除房源'), findsOneWidget);
 
@@ -52,6 +44,7 @@ void main() {
     final photo = mediaFile('media/1/living.jpg');
     final video = mediaFile('media/1/tour.mp4');
     final thumbnail = mediaFile('media/1/tour_thumb.jpg');
+    // 放在媒体目录里的别的文件：删掉的房源不该动它。
     final otherPhoto = mediaFile('media/2/other.jpg');
 
     final deletedId = (await tester.runAsync(
@@ -77,22 +70,9 @@ void main() {
         ),
       ),
     ))!;
-    await tester.runAsync(
-      () => repository.saveListing(
-        ListingDraft(
-          name: '别的房源',
-          media: [
-            MediaDraft(
-              kind: MediaKind.photo,
-              relativePath: 'media/2/other.jpg',
-            ),
-          ],
-        ),
-      ),
-    );
     await tester.pumpAndSettle();
 
-    await openDeleteConfirmation(tester, '要删掉的房源');
+    await openDeleteConfirmation(tester);
     await tester.tap(find.text('删除'));
     await pumpUntil(
       tester,
@@ -100,7 +80,7 @@ void main() {
     );
 
     expect(find.text('要删掉的房源'), findsNothing);
-    expect(find.text('别的房源'), findsOneWidget);
+    expect(find.text('还没有房源'), findsOneWidget);
 
     final leftovers = (await tester.runAsync(() async {
       return (
@@ -121,7 +101,7 @@ void main() {
     expect(leftovers.extraFees, isEmpty);
     expect(leftovers.sources, isEmpty);
     expect(leftovers.appliances, isEmpty);
-    expect(leftovers.media, hasLength(1));
+    expect(leftovers.media, isEmpty);
     expect(photo.existsSync(), isFalse);
     expect(video.existsSync(), isFalse);
     expect(thumbnail.existsSync(), isFalse);
@@ -154,7 +134,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await openDeleteConfirmation(tester, '路径越界的房源');
+    await openDeleteConfirmation(tester);
     await tester.tap(find.text('删除'));
     await pumpUntil(
       tester,

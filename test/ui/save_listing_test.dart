@@ -38,7 +38,7 @@ void main() {
     expect(find.text('请填写房源名称'), findsOneWidget);
 
     // 还停在表单上；退回列表，房源一条都没存进去。
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     expect(find.text('还没有房源'), findsOneWidget);
   });
