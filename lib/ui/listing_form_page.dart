@@ -171,25 +171,20 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   }
 
   Widget _buildSection(BuildContext context, ListingSection section) {
-    final fields = listingFieldsIn(section);
+    final entries = listingSectionEntries(section);
     final children = <Widget>[];
-    var extraFeesAdded = false;
-    for (final field in fields) {
-      if (section == ListingSection.costs &&
-          !extraFeesAdded &&
-          field.key == 'agencyFeeType') {
-        children.add(_buildExtraFeesEditor(context));
-        extraFeesAdded = true;
+    for (final entry in entries) {
+      switch (entry) {
+        case ListingFieldEntry(:final field):
+          children.add(_buildField(field));
+        case ListingExtraFeesEntry():
+          children.add(_buildExtraFeesEditor(context));
       }
-      children.add(_buildField(field));
-    }
-    if (section == ListingSection.costs && !extraFeesAdded) {
-      children.add(_buildExtraFeesEditor(context));
     }
     if (section == ListingSection.overview) {
       children.add(_buildSourcesEditor(context));
     }
-    if (fields.isEmpty && section != ListingSection.overview) {
+    if (entries.isEmpty && section != ListingSection.overview) {
       children.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -246,15 +241,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
               suffixText: listingUnitLabel(field.unitKey),
               border: const OutlineInputBorder(),
             ),
-            validator: (value) {
-              final text = (value ?? '').trim();
-              if (text.isEmpty) {
-                return null;
-              }
-              return int.tryParse(text) == null
-                  ? context.t.listingForm.integerInvalid
-                  : null;
-            },
+            validator: (value) => _validateInteger(context, value),
             onChanged: (value) => _onNumericChanged(field, value),
           ),
         );
@@ -272,15 +259,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
               suffixText: listingUnitLabel(field.unitKey),
               border: const OutlineInputBorder(),
             ),
-            validator: (value) {
-              final text = (value ?? '').trim();
-              if (text.isEmpty) {
-                return null;
-              }
-              return double.tryParse(text) == null
-                  ? context.t.listingForm.numberInvalid
-                  : null;
-            },
+            validator: (value) => _validateReal(context, value),
             onChanged: (value) => _onNumericChanged(field, value),
           ),
         );
@@ -346,8 +325,41 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
   }
 
+  String? _validateInteger(BuildContext context, String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) {
+      return null;
+    }
+    return int.tryParse(text) == null
+        ? context.t.listingForm.integerInvalid
+        : null;
+  }
+
+  String? _validateReal(BuildContext context, String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) {
+      return null;
+    }
+    return double.tryParse(text) == null
+        ? context.t.listingForm.numberInvalid
+        : null;
+  }
+
   InputDecoration _dropdownDecoration(ListingFieldSpec field, String label) {
-    final canClear = field.clearable && field.read(_draft) != null;
+    return _selectDecoration(
+      context,
+      label,
+      canClear: field.clearable && field.read(_draft) != null,
+      onClear: () => _updateField(field, null),
+    );
+  }
+
+  InputDecoration _selectDecoration(
+    BuildContext context,
+    String label, {
+    required bool canClear,
+    required VoidCallback onClear,
+  }) {
     return InputDecoration(
       labelText: label,
       border: const OutlineInputBorder(),
@@ -355,7 +367,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ? IconButton(
               tooltip: context.t.common.clear,
               icon: const Icon(Icons.clear),
-              onPressed: () => _updateField(field, null),
+              onPressed: onClear,
             )
           : null,
     );
@@ -610,15 +622,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                   suffixText: listingUnitLabel('yuan'),
                   border: const OutlineInputBorder(),
                 ),
-                validator: (value) {
-                  final text = (value ?? '').trim();
-                  if (text.isEmpty) {
-                    return null;
-                  }
-                  return double.tryParse(text) == null
-                      ? context.t.listingForm.numberInvalid
-                      : null;
-                },
+                validator: (value) => _validateReal(context, value),
                 onChanged: (value) {
                   final trimmed = value.trim();
                   setState(() {
@@ -632,16 +636,11 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
               DropdownButtonFormField<Object>(
                 initialValue: fee.period,
                 isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: listingFieldLabel('extraFeePeriod'),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: fee.period != null
-                      ? IconButton(
-                          tooltip: context.t.common.clear,
-                          icon: const Icon(Icons.clear),
-                          onPressed: () => _updateExtraFeePeriod(index, null),
-                        )
-                      : null,
+                decoration: _selectDecoration(
+                  context,
+                  listingFieldLabel('extraFeePeriod'),
+                  canClear: fee.period != null,
+                  onClear: () => _updateExtraFeePeriod(index, null),
                 ),
                 hint: Text(context.t.common.notFilled),
                 items: [

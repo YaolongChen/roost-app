@@ -361,6 +361,42 @@ List<ListingFieldSpec> listingFieldsIn(ListingSection section) {
   ];
 }
 
+/// 分区里的一项展示内容：一个标量字段，或额外固定费用清单。
+sealed class ListingSectionEntry {
+  const ListingSectionEntry();
+}
+
+class ListingFieldEntry extends ListingSectionEntry {
+  const ListingFieldEntry(this.field);
+
+  final ListingFieldSpec field;
+}
+
+class ListingExtraFeesEntry extends ListingSectionEntry {
+  const ListingExtraFeesEntry();
+}
+
+/// 分区按界面展示顺序排列的条目。
+///
+/// 标量字段按登记顺序；费用分区的额外固定费用清单排在 `agencyFeeType` 之前，
+/// 即水费、电费之后、中介费之前。
+List<ListingSectionEntry> listingSectionEntries(ListingSection section) {
+  final entries = <ListingSectionEntry>[];
+  if (section != ListingSection.costs) {
+    for (final field in listingFieldsIn(section)) {
+      entries.add(ListingFieldEntry(field));
+    }
+    return entries;
+  }
+  for (final field in listingFieldsIn(section)) {
+    if (field.key == 'agencyFeeType') {
+      entries.add(const ListingExtraFeesEntry());
+    }
+    entries.add(ListingFieldEntry(field));
+  }
+  return entries;
+}
+
 /// 一个分区里至少填了一项（标量字段或房源来源）就算已填。
 bool listingSectionIsFilled(ListingDraft draft, ListingSection section) {
   if (section == ListingSection.overview &&

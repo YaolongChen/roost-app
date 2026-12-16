@@ -149,10 +149,11 @@ class _CostMetricsCard extends StatelessWidget {
     final result = monthlyTotalCost(draft);
     return switch (result) {
       UnavailableTotalCost(:final missing) => _unavailable(context, missing),
-      ComputedTotalCost(:final amount, :final includesUtilities) =>
+      ComputedMonthlyCost(:final amount, :final includesUtilities) =>
         includesUtilities
             ? _money(context, amount)
             : '${_money(context, amount)}（${context.t.listingDetail.utilitiesNotIncluded}）',
+      ComputedTotalCost(:final amount) => _money(context, amount),
     };
   }
 
@@ -185,14 +186,8 @@ class _CostMetricsCard extends StatelessWidget {
   }
 
   String _fieldText(BuildContext context, CostField field) {
-    final key = switch (field) {
-      CostField.monthlyRent => 'monthlyRent',
-      CostField.depositMonths => 'depositMonths',
-      CostField.paymentCycleMonths => 'paymentCycleMonths',
-      CostField.agencyFeeType => 'agencyFeeType',
-      CostField.agencyFeeValue => 'agencyFeeValue',
-    };
-    return listingFieldLabel(key);
+    // CostField 的枚举名与字段登记表的键一致。
+    return listingFieldLabel(field.name);
   }
 
   String _extraFeeText(BuildContext context, String? name, ExtraFeePart part) {
@@ -216,7 +211,7 @@ class _DetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fields = listingFieldsIn(section);
+    final entries = listingSectionEntries(section);
     final fees = [
       for (final fee in draft.extraFees)
         if (isExtraFeeFilled(fee)) fee,
@@ -228,23 +223,18 @@ class _DetailSection extends StatelessWidget {
       ),
       const SizedBox(height: 8),
     ];
-    var extraFeesAdded = false;
-    for (final field in fields) {
-      if (section == ListingSection.costs &&
-          !extraFeesAdded &&
-          field.key == 'agencyFeeType') {
-        children.add(_ExtraFeesValue(fees: fees));
-        extraFeesAdded = true;
+    for (final entry in entries) {
+      switch (entry) {
+        case ListingFieldEntry(:final field):
+          children.add(
+            _DetailRow(
+              label: listingFieldLabel(field.key),
+              value: _fieldValue(context, field),
+            ),
+          );
+        case ListingExtraFeesEntry():
+          children.add(_ExtraFeesValue(fees: fees));
       }
-      children.add(
-        _DetailRow(
-          label: listingFieldLabel(field.key),
-          value: _fieldValue(context, field),
-        ),
-      );
-    }
-    if (section == ListingSection.costs && !extraFeesAdded) {
-      children.add(_ExtraFeesValue(fees: fees));
     }
     if (section == ListingSection.overview) {
       children.add(
@@ -256,7 +246,7 @@ class _DetailSection extends StatelessWidget {
         ),
       );
     }
-    if (fields.isEmpty && section != ListingSection.overview) {
+    if (entries.isEmpty && section != ListingSection.overview) {
       children.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),

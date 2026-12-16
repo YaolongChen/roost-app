@@ -20,8 +20,8 @@ void main() {
 
     final result = monthlyTotalCost(draft);
 
-    expect(result, isA<ComputedTotalCost>());
-    final computed = result as ComputedTotalCost;
+    expect(result, isA<ComputedMonthlyCost>());
+    final computed = result as ComputedMonthlyCost;
     expect(computed.amount, closeTo(5690, 1e-9));
     expect(computed.includesUtilities, isTrue);
   });
@@ -67,9 +67,10 @@ void main() {
     final waterOnly = monthlyTotalCost(
       ListingDraft(name: '只有水费估算', monthlyRent: 5000, waterMonthlyEstimate: 60),
     );
-    expect(waterOnly, isA<ComputedTotalCost>());
-    expect((waterOnly as ComputedTotalCost).amount, closeTo(5000, 1e-9));
-    expect(waterOnly.includesUtilities, isFalse);
+    expect(waterOnly, isA<ComputedMonthlyCost>());
+    final waterComputed = waterOnly as ComputedMonthlyCost;
+    expect(waterComputed.amount, closeTo(5000, 1e-9));
+    expect(waterComputed.includesUtilities, isFalse);
 
     final electricityOnly = monthlyTotalCost(
       ListingDraft(
@@ -78,9 +79,10 @@ void main() {
         electricityMonthlyEstimate: 180,
       ),
     );
-    expect(electricityOnly, isA<ComputedTotalCost>());
-    expect((electricityOnly as ComputedTotalCost).amount, closeTo(5000, 1e-9));
-    expect(electricityOnly.includesUtilities, isFalse);
+    expect(electricityOnly, isA<ComputedMonthlyCost>());
+    final electricityComputed = electricityOnly as ComputedMonthlyCost;
+    expect(electricityComputed.amount, closeTo(5000, 1e-9));
+    expect(electricityComputed.includesUtilities, isFalse);
 
     final both = monthlyTotalCost(
       ListingDraft(
@@ -90,8 +92,10 @@ void main() {
         electricityMonthlyEstimate: 180,
       ),
     );
-    expect((both as ComputedTotalCost).amount, closeTo(5240, 1e-9));
-    expect(both.includesUtilities, isTrue);
+    expect(both, isA<ComputedMonthlyCost>());
+    final bothComputed = both as ComputedMonthlyCost;
+    expect(bothComputed.amount, closeTo(5240, 1e-9));
+    expect(bothComputed.includesUtilities, isTrue);
   });
 
   test('固定费用缺金额或周期时无法计算，并注明是哪一条缺什么', () {
@@ -106,7 +110,7 @@ void main() {
         ExtraFeeDraft(name: '取暖费'),
       ],
     );
-    final expectedMissing = [
+    final expectedMonthlyMissing = [
       const MissingExtraFeeInput(
         index: 0,
         name: '物业费',
@@ -131,11 +135,75 @@ void main() {
 
     final monthly = monthlyTotalCost(draft);
     expect(monthly, isA<UnavailableTotalCost>());
-    expect((monthly as UnavailableTotalCost).missing, expectedMissing);
+    expect((monthly as UnavailableTotalCost).missing, expectedMonthlyMissing);
+
+    // 首月总支出只看固定费用的金额，不看周期：物业费有金额，网费和取暖费缺金额。
+    final firstMonth = firstMonthTotalCost(draft);
+    expect(firstMonth, isA<UnavailableTotalCost>());
+    expect((firstMonth as UnavailableTotalCost).missing, [
+      const MissingExtraFeeInput(
+        index: 1,
+        name: '网费',
+        part: ExtraFeePart.amount,
+      ),
+      const MissingExtraFeeInput(
+        index: 2,
+        name: '取暖费',
+        part: ExtraFeePart.amount,
+      ),
+    ]);
+  });
+
+  test('一次性费用没有金额时，月均总成本照样能算，首月总支出缺金额', () {
+    final draft = ListingDraft(
+      name: '一次性费用缺金额',
+      monthlyRent: 3000,
+      depositMonths: 1,
+      paymentCycleMonths: 3,
+      waterMonthlyEstimate: 60,
+      electricityMonthlyEstimate: 180,
+      extraFees: [ExtraFeeDraft(name: '宽带初装', period: FeePeriod.oneTime)],
+    );
+
+    final monthly = monthlyTotalCost(draft);
+    expect(monthly, isA<ComputedMonthlyCost>());
+    final computed = monthly as ComputedMonthlyCost;
+    expect(computed.amount, closeTo(3240, 1e-9));
+    expect(computed.includesUtilities, isTrue);
 
     final firstMonth = firstMonthTotalCost(draft);
     expect(firstMonth, isA<UnavailableTotalCost>());
-    expect((firstMonth as UnavailableTotalCost).missing, expectedMissing);
+    expect((firstMonth as UnavailableTotalCost).missing, [
+      const MissingExtraFeeInput(
+        index: 0,
+        name: '宽带初装',
+        part: ExtraFeePart.amount,
+      ),
+    ]);
+  });
+
+  test('首月总支出只看固定费用金额，不依赖周期；月均总成本缺周期时无法计算', () {
+    final draft = ListingDraft(
+      name: '费用缺周期',
+      monthlyRent: 5000,
+      depositMonths: 1,
+      paymentCycleMonths: 3,
+      extraFees: [ExtraFeeDraft(name: '物业费', amount: 150)],
+    );
+
+    final firstMonth = firstMonthTotalCost(draft);
+    expect(firstMonth, isA<ComputedTotalCost>());
+    expect((firstMonth as ComputedTotalCost).amount, closeTo(20150, 1e-9));
+
+    final monthly = monthlyTotalCost(draft);
+    expect(monthly, isA<UnavailableTotalCost>());
+    expect((monthly as UnavailableTotalCost).missing, [
+      const MissingExtraFeeInput(
+        index: 0,
+        name: '物业费',
+        part: ExtraFeePart.period,
+      ),
+    ]);
   });
 
   test('首月总支出缺押金月数或付款周期月数时无法计算，并注明缺项', () {

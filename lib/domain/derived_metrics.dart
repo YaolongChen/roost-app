@@ -8,13 +8,18 @@ sealed class TotalCostResult {
   const TotalCostResult();
 }
 
-/// 算出来了。
+/// 算出来的金额。
 class ComputedTotalCost extends TotalCostResult {
-  const ComputedTotalCost(this.amount, {this.includesUtilities = true});
+  const ComputedTotalCost(this.amount);
 
   final double amount;
+}
 
-  /// 月均总成本是否含水电月均估算；缺水电估算时为 false，界面标「未含水电」。
+/// 月均总成本算出来了，并说明是否含水电月均估算。
+class ComputedMonthlyCost extends ComputedTotalCost {
+  const ComputedMonthlyCost(super.amount, {required this.includesUtilities});
+
+  /// 缺水电月均估算时为 false，界面标「未含水电」。
   final bool includesUtilities;
 }
 
@@ -84,8 +89,9 @@ enum ExtraFeePart { amount, period }
 
 /// 月均总成本 = 月租 + 固定费用月合计 + 水电月均估算。
 ///
-/// 固定费用月合计 = 每月项金额 + 每季项金额 ÷ 3 + 每年项金额 ÷ 12；一次性项不计入。
-/// 水费、电费的月均估算任一缺失时，不计入水电，结果标「未含水电」。
+/// 固定费用月合计 = 每月项金额 + 每季项金额 ÷ 3 + 每年项金额 ÷ 12；一次性项不计入，
+/// 所以一次性项缺金额也不影响月均。水费、电费的月均估算任一缺失时，不计入水电，
+/// 结果标「未含水电」。
 TotalCostResult monthlyTotalCost(ListingDraft draft) {
   final missing = <MissingCostInput>[];
   final rent = draft.monthlyRent;
@@ -93,34 +99,7 @@ TotalCostResult monthlyTotalCost(ListingDraft draft) {
     missing.add(const MissingCostField(CostField.monthlyRent));
   }
 
-  var fixedMonthly = 0.0;
-  for (var i = 0; i < draft.extraFees.length; i++) {
-    final fee = draft.extraFees[i];
-    final amount = fee.amount;
-    final period = fee.period;
-    if (amount == null) {
-      missing.add(
-        MissingExtraFeeInput(
-          index: i,
-          name: fee.name,
-          part: ExtraFeePart.amount,
-        ),
-      );
-    }
-    if (period == null) {
-      missing.add(
-        MissingExtraFeeInput(
-          index: i,
-          name: fee.name,
-          part: ExtraFeePart.period,
-        ),
-      );
-    }
-    if (amount != null && period != null) {
-      fixedMonthly += _monthlyFeeAmount(fee);
-    }
-  }
-
+  final fixedMonthly = _monthlyFixedFees(draft.extraFees, missing);
   if (missing.isNotEmpty) {
     return UnavailableTotalCost(missing);
   }
@@ -130,12 +109,37 @@ TotalCostResult monthlyTotalCost(ListingDraft draft) {
   final includesUtilities = water != null && electricity != null;
   final total =
       rent! + fixedMonthly + (includesUtilities ? water + electricity : 0.0);
-  return ComputedTotalCost(total, includesUtilities: includesUtilities);
+  return ComputedMonthlyCost(total, includesUtilities: includesUtilities);
+}
+
+/// 固定费用月合计；同时把每条缺的必需输入记到 [missing]。
+double _monthlyFixedFees(
+  List<ExtraFeeDraft> fees,
+  List<MissingCostInput> missing,
+) {
+  var total = 0.0;
+  for (var i = 0; i < fees.length; i++) {
+    final fee = fees[i];
+    final amount = fee.amount;
+    final period = fee.period;
+    // 一次性项不进月均，不需要金额；周期未知时无法判断是否计入，所以缺周期。
+    if (amount == null && period != FeePeriod.oneTime) {
+      missing.add(_missingFeePart(i, fee, ExtraFeePart.amount));
+    }
+    if (period == null) {
+      missing.add(_missingFeePart(i, fee, ExtraFeePart.period));
+    }
+    if (amount != null && period != null) {
+      total += _monthlyFeeAmount(amount, period);
+    }
+  }
+  return total;
 }
 
 /// 首月总支出 = 首期房租（月租 × 付款周期月数）+ 押金（月租 × 押金月数）+ 中介费 + 首期固定费用。
 ///
-/// 首期固定费用：每项按各自周期付一个周期，即每条费用的金额各付一次（一次性项全额）。
+/// 首期固定费用：每项按各自周期付一个周期，无论周期是哪种，一笔都是该条费用的金额
+/// 各付一次（一次性项全额），所以只依赖金额、不依赖周期。
 /// 中介费留空表示没有；类型和数值只填了一个算缺输入。
 TotalCostResult firstMonthTotalCost(ListingDraft draft) {
   final missing = <MissingCostInput>[];
@@ -161,34 +165,7 @@ TotalCostResult firstMonthTotalCost(ListingDraft draft) {
     missing.add(const MissingCostField(CostField.agencyFeeType));
   }
 
-  var firstPeriodFees = 0.0;
-  for (var i = 0; i < draft.extraFees.length; i++) {
-    final fee = draft.extraFees[i];
-    final amount = fee.amount;
-    final period = fee.period;
-    if (amount == null) {
-      missing.add(
-        MissingExtraFeeInput(
-          index: i,
-          name: fee.name,
-          part: ExtraFeePart.amount,
-        ),
-      );
-    }
-    if (period == null) {
-      missing.add(
-        MissingExtraFeeInput(
-          index: i,
-          name: fee.name,
-          part: ExtraFeePart.period,
-        ),
-      );
-    }
-    if (amount != null && period != null) {
-      firstPeriodFees += amount;
-    }
-  }
-
+  final firstPeriodFees = _firstPeriodFixedFees(draft.extraFees, missing);
   if (missing.isNotEmpty) {
     return UnavailableTotalCost(missing);
   }
@@ -206,9 +183,34 @@ TotalCostResult firstMonthTotalCost(ListingDraft draft) {
   return ComputedTotalCost(total);
 }
 
-double _monthlyFeeAmount(ExtraFeeDraft fee) {
-  final amount = fee.amount!;
-  return switch (fee.period!) {
+/// 首期固定费用：每条费用的金额各付一次；同时把缺金额的条目记到 [missing]。
+double _firstPeriodFixedFees(
+  List<ExtraFeeDraft> fees,
+  List<MissingCostInput> missing,
+) {
+  var total = 0.0;
+  for (var i = 0; i < fees.length; i++) {
+    final fee = fees[i];
+    final amount = fee.amount;
+    if (amount == null) {
+      missing.add(_missingFeePart(i, fee, ExtraFeePart.amount));
+    } else {
+      total += amount;
+    }
+  }
+  return total;
+}
+
+MissingExtraFeeInput _missingFeePart(
+  int index,
+  ExtraFeeDraft fee,
+  ExtraFeePart part,
+) {
+  return MissingExtraFeeInput(index: index, name: fee.name, part: part);
+}
+
+double _monthlyFeeAmount(double amount, FeePeriod period) {
+  return switch (period) {
     FeePeriod.monthly => amount,
     FeePeriod.quarterly => amount / 3,
     FeePeriod.yearly => amount / 12,
