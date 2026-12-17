@@ -1,3 +1,5 @@
+import 'package:roost/domain/set_equality.dart';
+
 /// 房源列表的分组筛选条件：选中的分组 id 集合加「未分组」开关。
 ///
 /// 选中的分组之间是「任一满足」的并集；「未分组」可与分组一起选。
@@ -45,17 +47,12 @@ class ListingGroupFilter {
     return ListingGroupFilter(groupIds: groupIds, includeUngrouped: selected);
   }
 
-  /// 房源的所属分组 id 是否命中当前筛选；未启用筛选时都命中。
-  bool matches(Iterable<int> listingGroupIds) {
-    if (!isActive) {
-      return true;
-    }
-    final ids = listingGroupIds is Set<int>
-        ? listingGroupIds
-        : listingGroupIds.toSet();
-    if (includeUngrouped && ids.isEmpty) {
-      return true;
-    }
-    return ids.any(groupIds.contains);
-  }
+  @override
+  bool operator ==(Object other) =>
+      other is ListingGroupFilter &&
+      other.includeUngrouped == includeUngrouped &&
+      sameSet(other.groupIds, groupIds);
+
+  @override
+  int get hashCode => Object.hash(setHash(groupIds), includeUngrouped);
 }

@@ -17,9 +17,26 @@ Finder dropdownField(String label) => find.ancestor(
   matching: find.byType(DropdownButtonFormField<Object>),
 );
 
+/// 控件已经完整在屏幕内时不滚动，否则滚动到可见。
+///
+/// 表单里的控件在可滚动的页面里，要先滚到可见才能输入。列表页顶部的搜索、排序
+/// 控件在 tab 的横向 PageView 里，`ensureVisible` 会把整个 tab 滚到另一页去。
+Future<void> ensureVisibleIfNeeded(WidgetTester tester, Finder finder) async {
+  final rect = tester.getRect(finder);
+  final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final onScreen =
+      rect.left >= 0 &&
+      rect.top >= 0 &&
+      rect.right <= size.width &&
+      rect.bottom <= size.height;
+  if (!onScreen) {
+    await tester.ensureVisible(finder);
+  }
+}
+
 Future<void> enterField(WidgetTester tester, String label, String value) async {
   final finder = textField(label);
-  await tester.ensureVisible(finder);
+  await ensureVisibleIfNeeded(tester, finder);
   await tester.pumpAndSettle();
   await tester.enterText(finder, value);
   await tester.pump();
@@ -31,7 +48,7 @@ Future<void> selectOption(
   String option,
 ) async {
   final finder = dropdownField(label);
-  await tester.ensureVisible(finder);
+  await ensureVisibleIfNeeded(tester, finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();

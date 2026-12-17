@@ -4,14 +4,6 @@ import 'package:roost/data/repositories/listing_repository.dart';
 
 import '../support/roost_app_harness.dart';
 
-/// 分组相关的用例里列表、筛选栏和多个房源同屏，给一个更高的测试视口。
-void useTallView(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 1600);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-}
-
 Future<void> createGroupInUi(WidgetTester tester, String name) async {
   await tester.tap(find.text('新建分组'));
   await tester.pumpAndSettle();
@@ -61,7 +53,9 @@ void main() {
     expect(find.text('所属分组 海淀、预算 5000 以内'), findsOneWidget);
     expect(find.text('所属分组 未分组'), findsOneWidget);
 
-    // 按其中一个分组筛选：只剩属于它的那套。
+    // 筛选默认收起，先展开筛选面板，再按其中一个分组筛选：只剩属于它的那套。
+    await tester.tap(find.text('筛选'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, '海淀'));
     await tester.pumpAndSettle();
     expect(find.text('阳光里两居'), findsOneWidget);
@@ -231,6 +225,9 @@ void main() {
 
     await tester.tap(find.text('房源列表'));
     await tester.pumpAndSettle();
+    // 展开筛选面板，确认已删除的分组不在筛选里。
+    await tester.tap(find.text('筛选'));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(FilterChip, '海淀'), findsNothing);
     expect(find.text('两套都进'), findsOneWidget);
     expect(find.text('只进海淀'), findsOneWidget);
@@ -271,6 +268,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // 筛选默认收起，先展开筛选面板。
+    await tester.tap(find.text('筛选'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, '海淀'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, '朝阳'));
@@ -315,10 +315,13 @@ void main() {
     await saveListingForTest(tester, repository, ListingDraft(name: '阳光里两居'));
     await tester.pumpAndSettle();
 
-    // 筛选栏不会把列表挤出屏幕。
+    // 筛选收起时列表在屏幕上。
     expect(find.text('阳光里两居'), findsOneWidget);
 
-    // 滚到横向最右边的分组也能点到，筛选生效。
+    // 展开筛选后面板也不会把列表挤出屏幕；滚到横向最右边的分组也能点到。
+    await tester.tap(find.text('筛选'));
+    await tester.pumpAndSettle();
+    expect(find.text('阳光里两居'), findsOneWidget);
     final lastChip = find.widgetWithText(FilterChip, '第12个非常长的分组名称');
     await tester.ensureVisible(lastChip);
     await tester.pumpAndSettle();

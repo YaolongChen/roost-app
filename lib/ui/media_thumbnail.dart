@@ -54,7 +54,7 @@ class _MediaThumbnailState extends ConsumerState<MediaThumbnail> {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = _MediaPlaceholder(
+    final placeholder = MediaPlaceholder(
       kind: widget.media.kind,
       semanticLabel: widget.semanticLabel,
     );
@@ -80,8 +80,9 @@ class _MediaThumbnailState extends ConsumerState<MediaThumbnail> {
   }
 }
 
-class _MediaPlaceholder extends StatelessWidget {
-  const _MediaPlaceholder({required this.kind, this.semanticLabel});
+/// 媒体读不出来或没有缩略图时显示的占位图标。
+class MediaPlaceholder extends StatelessWidget {
+  const MediaPlaceholder({super.key, required this.kind, this.semanticLabel});
 
   final MediaKind kind;
   final String? semanticLabel;
@@ -104,7 +105,13 @@ class _MediaPlaceholder extends StatelessWidget {
     if (label == null) {
       return content;
     }
-    return Semantics(label: label, image: true, child: content);
+    return Semantics(
+      container: true,
+      label: label,
+      image: true,
+      excludeSemantics: true,
+      child: content,
+    );
   }
 }
 

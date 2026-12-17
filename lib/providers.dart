@@ -12,6 +12,7 @@ import 'package:roost/data/media/media_importer.dart';
 import 'package:roost/data/media/media_source.dart';
 import 'package:roost/data/media/video_thumbnailer.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
+import 'package:roost/domain/listing_query.dart';
 
 /// 应用用的数据库；测试里换成内存数据库。
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -47,9 +48,44 @@ final mediaImporterProvider = Provider<MediaImporter>(
   ),
 );
 
-/// 全部房源，最近更新的在前。
+/// 房源列表当前的查询条件：搜索词、排序和筛选。
+class ListingQueryNotifier extends Notifier<ListingQuery> {
+  @override
+  ListingQuery build() => const ListingQuery();
+
+  /// 按当前条件改出一个新的查询条件。
+  void update(ListingQuery Function(ListingQuery query) change) {
+    state = change(state);
+  }
+}
+
+final listingQueryProvider =
+    NotifierProvider<ListingQueryNotifier, ListingQuery>(
+      ListingQueryNotifier.new,
+    );
+
+/// 当前生效的查询条件：分组筛选里已经删掉的分组 id 会被剔除。
+final effectiveListingQueryProvider = Provider<ListingQuery>((ref) {
+  final query = ref.watch(listingQueryProvider);
+  final groups = ref.watch(groupsProvider).value ?? const <Group>[];
+  final retained = query.groups.retainingGroups({
+    for (final group in groups) group.id,
+  });
+  return identical(retained, query.groups)
+      ? query
+      : query.copyWith(groups: retained);
+});
+
+/// 按当前查询条件筛选并排序后的房源。
 final listingsProvider = StreamProvider<List<Listing>>(
-  (ref) => ref.watch(listingRepositoryProvider).watchListings(),
+  (ref) => ref
+      .watch(listingRepositoryProvider)
+      .watchListings(ref.watch(effectiveListingQueryProvider)),
+);
+
+/// 全部房源的封面照片，用于列表卡片。
+final coverMediaProvider = StreamProvider<List<MediaItem>>(
+  (ref) => ref.watch(listingRepositoryProvider).watchCoverMedia(),
 );
 
 /// 全部分组，按名称排序。

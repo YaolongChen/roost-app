@@ -21,7 +21,27 @@
     "groupsEmpty": "还没有分组",
     "ungrouped": "未分组",
     "noMatchingListings": "没有符合条件的房源",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "search": "搜索名称或地址",
+    "sort": "排序",
+    "sortOptions": {
+      "recentlyUpdated": "最近更新",
+      "monthlyRent": "月租",
+      "overallRating": "综合评分",
+      "buildingArea": "建筑面积",
+      "viewingDate": "看房日期"
+    },
+    "sortSwitchHighToLow": "切换为从高到低",
+    "sortSwitchLowToHigh": "切换为从低到高",
+    "sortSwitchNewestFirst": "切换为从近到远",
+    "sortSwitchOldestFirst": "切换为从远到近",
+    "filters": "筛选",
+    "filtersActive": "筛选（$count 项）",
+    "minRent": "最低月租",
+    "maxRent": "最高月租",
+    "rentInvalid": "请输入数字",
+    "clearFilters": "清空筛选",
+    "coverOf": "$name的封面"
   },
   "groupList": {
     "newGroup": "新建分组",

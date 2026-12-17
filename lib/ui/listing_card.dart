@@ -1,34 +1,55 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/database/app_database.dart';
+import 'package:roost/data/repositories/listing_repository.dart';
+import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/ui/group_labels.dart';
 import 'package:roost/ui/listing_delete.dart';
 import 'package:roost/ui/listing_detail_page.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_value_format.dart';
+import 'package:roost/ui/media_thumbnail.dart';
 
-/// 列表里的一条房源：名称、看房状态，以及月租、户型、建筑面积、综合评分。
+/// 列表里的一条房源：封面、名称、地址，以及月租、户型、建筑面积、综合评分、
+/// 看房状态和所属分组。
 ///
-/// 没填的字段显示「未填」，不显示 0 或空白。点卡片进入只读详情页。
+/// 没填的字段显示「未填」，不显示 0 或空白；地址为空时显示「未定位」。点卡片进入只读详情页。
 class ListingCard extends ConsumerWidget {
   const ListingCard({
     super.key,
     required this.listing,
     this.groupNames = const [],
+    this.cover,
   });
 
   final Listing listing;
   final List<String> groupNames;
 
+  /// 封面照片；没有封面时显示占位图标。
+  final MediaDraft? cover;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final coverMedia = cover;
     return Card(
       child: ListTile(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => ListingDetailPage(listingId: listing.id),
           ),
+        ),
+        leading: SizedBox(
+          width: 72,
+          height: 72,
+          child: coverMedia == null
+              ? const MediaPlaceholder(kind: MediaKind.photo)
+              : MediaThumbnail(
+                  media: coverMedia,
+                  semanticLabel: context.t.listingsPage.coverOf(
+                    name: listing.name,
+                  ),
+                ),
         ),
         title: Row(
           children: [
@@ -41,37 +62,44 @@ class ListingCard extends ConsumerWidget {
             Chip(label: Text(listing.viewingStatus.label)),
           ],
         ),
-        subtitle: Wrap(
-          spacing: 16,
-          runSpacing: 4,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SummaryItem(
-              label: context.t.fields.monthlyRent,
-              value: _numberWithUnit(
-                context,
-                listing.monthlyRent,
-                context.t.units.yuan,
-              ),
-            ),
-            _SummaryItem(
-              label: context.t.fields.layout,
-              value: _layout(context),
-            ),
-            _SummaryItem(
-              label: context.t.fields.buildingArea,
-              value: _numberWithUnit(
-                context,
-                listing.buildingArea,
-                context.t.units.squareMeter,
-              ),
-            ),
-            _SummaryItem(
-              label: context.t.fields.overallRating,
-              value: _overallRating(context),
-            ),
-            _SummaryItem(
-              label: context.t.fields.groups,
-              value: groupNamesLabel(groupNames),
+            Text(_addressText(context)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                _SummaryItem(
+                  label: context.t.fields.monthlyRent,
+                  value: _numberWithUnit(
+                    context,
+                    listing.monthlyRent,
+                    context.t.units.yuan,
+                  ),
+                ),
+                _SummaryItem(
+                  label: context.t.fields.layout,
+                  value: _layout(context),
+                ),
+                _SummaryItem(
+                  label: context.t.fields.buildingArea,
+                  value: _numberWithUnit(
+                    context,
+                    listing.buildingArea,
+                    context.t.units.squareMeter,
+                  ),
+                ),
+                _SummaryItem(
+                  label: context.t.fields.overallRating,
+                  value: _overallRating(context),
+                ),
+                _SummaryItem(
+                  label: context.t.fields.groups,
+                  value: groupNamesLabel(groupNames),
+                ),
+              ],
             ),
           ],
         ),
@@ -82,6 +110,14 @@ class ListingCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// 地址；没填或只有空白时显示「未定位」。
+  String _addressText(BuildContext context) {
+    final address = listing.address?.trim();
+    return address == null || address.isEmpty
+        ? context.t.location.notLocated
+        : address;
   }
 
   /// 室、厅、卫里填了哪几个就显示哪几个；三个都没填时显示「未填」。
