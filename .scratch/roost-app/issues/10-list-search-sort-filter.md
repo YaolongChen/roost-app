@@ -44,7 +44,7 @@
 - 没有在真机或模拟器上运行，也没有跑 Android/iOS 构建；widget 测试不证明能构建。
 - 卡片封面的真实像素渲染没有验证：界面缝用例把封面 PNG 真实写进沙盒，验证到读得到字节、交给图片控件、不再显示占位图标和语义标签；图片解码在 widget 测试里不保证完成。
 - 筛选面板展开后的实际高度、10–50 套房源下的滚动手感没有测。
-- 本机 `git fetch origin` 因 TLS 握手失败连不上远端，分支基于本地 `origin/master`（b685c03），没有推送，也没有建 PR。
+- 代理会话里 `git fetch` / `push` 因 TLS 握手失败连不上远端，分支基于本地 `origin/master`（b685c03）；分支后来由维护者在自己的终端里推送到了 `origin/ticket-10-list-search-sort-filter`（推送时与本地同为 `1446390`），还没有建 PR，也没有合并进 master。
 
 代码审查后的补充：
 
@@ -68,9 +68,9 @@
 **Category:** enhancement
 **State:** wontfix（已实现）
 
-代理核对（本地分支 `ticket-10-list-search-sort-filter`，实现提交 `132f57d`、按代码审查调整 `dd0f5ba`）：按「列表搜索、排序、筛选」的领域概念检索代码库。基线 `origin/master`（b685c03）上 `git grep` `ListingSort`、`ListingQuery`、「搜索名称或地址」都没有命中，只有 `listings_page.dart` 与 `listing_card.dart` 的旧版本；实现全部在本地分支上，工作区干净。分支上 `flutter analyze --no-pub` 无问题，`flutter test --no-pub` 131 个用例全部通过（含 `test/data/listing_query_test.dart` 的 10 个数据层用例和 `test/ui/list_search_sort_filter_test.dart` 的 4 个界面缝用例）。五条验收项逐条核对：搜索按名称和地址匹配；四种排序可用、默认最近更新、空值排在最后；分组（多选）、看房状态、月租区间三种筛选可用；卡片显示封面、名称、月租、户型与面积、综合评分、看房状态、所属分组，地址为空时显示「未定位」；数据层缝覆盖筛选与排序的组合。实现与验收一致，这张票按已实现关闭，不写进 `.out-of-scope/`（那里只记被拒绝的请求）。
+代理核对（分支 `ticket-10-list-search-sort-filter`，实现提交 `132f57d`、按代码审查调整 `dd0f5ba`、triage 提交 `1446390`）：按「列表搜索、排序、筛选」的领域概念检索代码库。基线 `origin/master`（b685c03）上 `git grep` `ListingSort`、`ListingQuery`、「搜索名称或地址」都没有命中，只有 `listings_page.dart` 与 `listing_card.dart` 的旧版本；实现全部在这个分支上，工作区干净。分支上 `flutter analyze --no-pub` 无问题，`flutter test --no-pub` 131 个用例全部通过（含 `test/data/listing_query_test.dart` 的 10 个数据层用例和 `test/ui/list_search_sort_filter_test.dart` 的 4 个界面缝用例）。五条验收项逐条核对：搜索按名称和地址匹配；四种排序可用、默认最近更新、空值排在最后；分组（多选）、看房状态、月租区间三种筛选可用；卡片显示封面、名称、月租、户型与面积、综合评分、看房状态、所属分组，地址为空时显示「未定位」；数据层缝覆盖筛选与排序的组合。实现与验收一致，这张票按已实现关闭，不写进 `.out-of-scope/`（那里只记被拒绝的请求）。
 
-**代码还没有进 master：** 本机 `git fetch` / `push` 因 TLS 握手失败连不上远端，分支没有推送，也没有 PR 和 CI 记录。合并之后这张票的关闭才名副其实；合并之前 master 上没有搜索、排序和新增的筛选。
+**代码还没有进 master：** 代理会话里 `git fetch` / `push` 因 TLS 握手失败连不上远端；分支由维护者在自己的终端里推送到了 `origin/ticket-10-list-search-sort-filter`（推送时与本地同为 `1446390`），但还没有 PR、没有 CI 记录，也没有合并。合并之后这张票的关闭才名副其实；合并之前 master 上没有搜索、排序和新增的筛选。
 
 实现位置（都在分支 `ticket-10-list-search-sort-filter` 上）：
 
