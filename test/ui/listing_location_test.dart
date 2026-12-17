@@ -60,22 +60,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // 名称这类普通字段在语义树里是可编辑的文本框；地址没有这样的输入框。
-    expect(
-      find.semantics.byPredicate(
-        (node) =>
-            node.label.contains('名称') &&
-            node.getSemanticsData().flagsCollection.isTextField,
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.semantics.byPredicate(
-        (node) =>
-            node.label.contains('地址') &&
-            node.getSemanticsData().flagsCollection.isTextField,
-      ),
-      findsNothing,
-    );
+    expect(textFieldSemantics('名称'), findsOneWidget);
+    expect(textFieldSemantics('地址'), findsNothing);
     expect(find.text('未定位'), findsOneWidget);
 
     await tester.tap(find.text('获取位置'));
