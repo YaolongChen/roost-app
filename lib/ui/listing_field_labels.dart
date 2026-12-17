@@ -55,9 +55,49 @@ String listingFieldLabel(String key) => switch (key) {
   'agencyFeeValue' => t.fields.agencyFeeValue,
   'minLeaseMonths' => t.fields.minLeaseMonths,
   'availableFrom' => t.fields.availableFrom,
+  'appliances' => t.fields.appliances,
+  'applianceName' => t.fields.applianceName,
+  'applianceQuantity' => t.fields.applianceQuantity,
+  'daylightDayLevel' => t.fields.daylightDayLevel,
+  'daylightDayLux' => t.fields.daylightDayLux,
+  'daylightDayNote' => t.fields.daylightDayNote,
+  'daylightNightLevel' => t.fields.daylightNightLevel,
+  'daylightNightLux' => t.fields.daylightNightLux,
+  'daylightNightNote' => t.fields.daylightNightNote,
+  'noiseDayLevel' => t.fields.noiseDayLevel,
+  'noiseDayDb' => t.fields.noiseDayDb,
+  'noiseDayNote' => t.fields.noiseDayNote,
+  'noiseNightLevel' => t.fields.noiseNightLevel,
+  'noiseNightDb' => t.fields.noiseNightDb,
+  'noiseNightNote' => t.fields.noiseNightNote,
+  'hygieneLevel' => t.fields.hygieneLevel,
+  'hygieneNote' => t.fields.hygieneNote,
+  'waterPressureLevel' => t.fields.waterPressureLevel,
+  'waterPressureNote' => t.fields.waterPressureNote,
+  'drainageLevel' => t.fields.drainageLevel,
+  'drainageNote' => t.fields.drainageNote,
+  'landlordImpression' => t.fields.landlordImpression,
+  'pros' => t.fields.pros,
+  'prosItem' => t.fields.prosItem,
+  'cons' => t.fields.cons,
+  'consItem' => t.fields.consItem,
   'overallRating' => t.fields.overallRating,
   _ => key,
 };
+
+/// 家电清单的预设项中文名称；选中后作为家电名称保存。
+List<String> appliancePresetNames() => [
+  t.appliancePresets.airConditioner,
+  t.appliancePresets.fridge,
+  t.appliancePresets.washingMachine,
+  t.appliancePresets.waterHeater,
+  t.appliancePresets.television,
+  t.appliancePresets.microwave,
+  t.appliancePresets.gasStove,
+  t.appliancePresets.rangeHood,
+  t.appliancePresets.dishwasher,
+  t.appliancePresets.dryer,
+];
 
 /// 单位文案；没有单位或未知单位时返回 null。
 String? listingUnitLabel(String? key) => switch (key) {
@@ -66,5 +106,8 @@ String? listingUnitLabel(String? key) => switch (key) {
   'floor' => t.units.floor,
   'yuan' => t.units.yuan,
   'month' => t.units.month,
+  'point' => t.units.point,
+  'lux' => t.units.lux,
+  'decibel' => t.units.decibel,
   _ => key,
 };

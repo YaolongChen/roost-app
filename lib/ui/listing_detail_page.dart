@@ -234,6 +234,37 @@ class _DetailSection extends StatelessWidget {
           );
         case ListingExtraFeesEntry():
           children.add(_ExtraFeesValue(fees: fees));
+        case ListingAppliancesEntry():
+          children.add(
+            _DetailListValue(
+              label: listingFieldLabel('appliances'),
+              lines: [
+                for (final appliance in draft.appliances)
+                  if (isApplianceFilled(appliance))
+                    '${appliance.name.trim()} ×${appliance.quantity}',
+              ],
+            ),
+          );
+        case ListingProsEntry():
+          children.add(
+            _DetailListValue(
+              label: listingFieldLabel('pros'),
+              lines: [
+                for (final item in draft.pros)
+                  if (isShortSentenceFilled(item)) item.trim(),
+              ],
+            ),
+          );
+        case ListingConsEntry():
+          children.add(
+            _DetailListValue(
+              label: listingFieldLabel('cons'),
+              lines: [
+                for (final item in draft.cons)
+                  if (isShortSentenceFilled(item)) item.trim(),
+              ],
+            ),
+          );
       }
     }
     if (section == ListingSection.overview) {
@@ -243,14 +274,6 @@ class _DetailSection extends StatelessWidget {
             for (final source in draft.sources)
               if (isListingSourceFilled(source)) source,
           ],
-        ),
-      );
-    }
-    if (entries.isEmpty && section != ListingSection.overview) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(context.t.common.notFilled),
         ),
       );
     }
@@ -416,6 +439,45 @@ class _ExtraFeesValue extends StatelessWidget {
       return context.t.common.notFilled;
     }
     return '${formatListingNumber(amount)} ${context.t.units.yuan}';
+  }
+}
+
+class _DetailListValue extends StatelessWidget {
+  const _DetailListValue({required this.label, required this.lines});
+
+  final String label;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          Expanded(
+            child: lines.isEmpty
+                ? Text(context.t.common.notFilled)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < lines.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i == lines.length - 1 ? 0 : 8,
+                          ),
+                          child: Text(lines[i]),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

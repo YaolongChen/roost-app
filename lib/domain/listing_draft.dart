@@ -203,6 +203,16 @@ class ApplianceDraft {
   int quantity;
 }
 
+/// 这一条家电填了名称。名称为空的空行保存时丢掉。
+bool isApplianceFilled(ApplianceDraft appliance) {
+  return appliance.name.trim().isNotEmpty;
+}
+
+/// 优点、缺点里的一条短句是否填了内容。空白行保存时丢掉。
+bool isShortSentenceFilled(String text) {
+  return text.trim().isNotEmpty;
+}
+
 /// 媒体的一条：照片、视频或户型草图。
 class MediaDraft {
   MediaDraft({
