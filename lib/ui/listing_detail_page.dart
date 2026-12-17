@@ -234,6 +234,35 @@ class _DetailSection extends StatelessWidget {
           );
         case ListingExtraFeesEntry():
           children.add(_ExtraFeesValue(fees: fees));
+        case ListingAppliancesEntry():
+          children.add(
+            _AppliancesValue(
+              appliances: [
+                for (final appliance in draft.appliances)
+                  if (isApplianceFilled(appliance)) appliance,
+              ],
+            ),
+          );
+        case ListingProsEntry():
+          children.add(
+            _StringListValue(
+              label: listingFieldLabel('pros'),
+              items: [
+                for (final item in draft.pros)
+                  if (item.trim().isNotEmpty) item.trim(),
+              ],
+            ),
+          );
+        case ListingConsEntry():
+          children.add(
+            _StringListValue(
+              label: listingFieldLabel('cons'),
+              items: [
+                for (final item in draft.cons)
+                  if (item.trim().isNotEmpty) item.trim(),
+              ],
+            ),
+          );
       }
     }
     if (section == ListingSection.overview) {
@@ -243,14 +272,6 @@ class _DetailSection extends StatelessWidget {
             for (final source in draft.sources)
               if (isListingSourceFilled(source)) source,
           ],
-        ),
-      );
-    }
-    if (entries.isEmpty && section != ListingSection.overview) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(context.t.common.notFilled),
         ),
       );
     }
@@ -416,6 +437,88 @@ class _ExtraFeesValue extends StatelessWidget {
       return context.t.common.notFilled;
     }
     return '${formatListingNumber(amount)} ${context.t.units.yuan}';
+  }
+}
+
+class _AppliancesValue extends StatelessWidget {
+  const _AppliancesValue({required this.appliances});
+
+  final List<ApplianceDraft> appliances;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              listingFieldLabel('appliances'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          Expanded(
+            child: appliances.isEmpty
+                ? Text(context.t.common.notFilled)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < appliances.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i == appliances.length - 1 ? 0 : 8,
+                          ),
+                          child: Text(
+                            '${appliances[i].name.trim()} ×${appliances[i].quantity}',
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StringListValue extends StatelessWidget {
+  const _StringListValue({required this.label, required this.items});
+
+  final String label;
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          Expanded(
+            child: items.isEmpty
+                ? Text(context.t.common.notFilled)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i == items.length - 1 ? 0 : 8,
+                          ),
+                          child: Text(items[i]),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -21,6 +21,8 @@ class ListingFieldSpec {
     this.required = false,
     this.clearable = true,
     this.unitKey,
+    this.minValue,
+    this.maxValue,
     this.filledWhen,
   });
 
@@ -47,6 +49,12 @@ class ListingFieldSpec {
 
   /// 单位文案的键；没有单位时为空。
   final String? unitKey;
+
+  /// 整数字段的取值范围；为空表示不限制。
+  ///
+  /// 等级是 1 到 5，综合评分是 1 到 10。表单按它校验，数据库保存前也会再查。
+  final int? minValue;
+  final int? maxValue;
 
   /// 自定义「已填」判定；为空时按值非空判定（文本还要去掉空白后非空）。
   ///
@@ -351,6 +359,171 @@ final List<ListingFieldSpec> listingFields = List.unmodifiable([
     read: (draft) => draft.availableFrom,
     write: (draft, value) => draft.availableFrom = value as DateTime?,
   ),
+
+  // 室内配置与现场验房
+  ListingFieldSpec(
+    key: 'daylightDayLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.daylightDayLevel,
+    write: (draft, value) => draft.daylightDayLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'daylightDayLux',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.real,
+    unitKey: 'lux',
+    read: (draft) => draft.daylightDayLux,
+    write: (draft, value) => draft.daylightDayLux = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'daylightDayNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.daylightDayNote,
+    write: (draft, value) => draft.daylightDayNote = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'daylightNightLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.daylightNightLevel,
+    write: (draft, value) => draft.daylightNightLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'daylightNightLux',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.real,
+    unitKey: 'lux',
+    read: (draft) => draft.daylightNightLux,
+    write: (draft, value) => draft.daylightNightLux = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'daylightNightNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.daylightNightNote,
+    write: (draft, value) => draft.daylightNightNote = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'noiseDayLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.noiseDayLevel,
+    write: (draft, value) => draft.noiseDayLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'noiseDayDb',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.real,
+    unitKey: 'decibel',
+    read: (draft) => draft.noiseDayDb,
+    write: (draft, value) => draft.noiseDayDb = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'noiseDayNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.noiseDayNote,
+    write: (draft, value) => draft.noiseDayNote = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'noiseNightLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.noiseNightLevel,
+    write: (draft, value) => draft.noiseNightLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'noiseNightDb',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.real,
+    unitKey: 'decibel',
+    read: (draft) => draft.noiseNightDb,
+    write: (draft, value) => draft.noiseNightDb = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'noiseNightNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.noiseNightNote,
+    write: (draft, value) => draft.noiseNightNote = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'hygieneLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.hygieneLevel,
+    write: (draft, value) => draft.hygieneLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'hygieneNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.hygieneNote,
+    write: (draft, value) => draft.hygieneNote = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'waterPressureLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.waterPressureLevel,
+    write: (draft, value) => draft.waterPressureLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'waterPressureNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.waterPressureNote,
+    write: (draft, value) => draft.waterPressureNote = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'drainageLevel',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.integer,
+    minValue: 1,
+    maxValue: 5,
+    read: (draft) => draft.drainageLevel,
+    write: (draft, value) => draft.drainageLevel = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'drainageNote',
+    section: ListingSection.inspection,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.drainageNote,
+    write: (draft, value) => draft.drainageNote = value as String?,
+  ),
+
+  // 多媒体与主观决策
+  ListingFieldSpec(
+    key: 'landlordImpression',
+    section: ListingSection.media,
+    kind: ListingFieldKind.text,
+    read: (draft) => draft.landlordImpression,
+    write: (draft, value) => draft.landlordImpression = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'overallRating',
+    section: ListingSection.media,
+    kind: ListingFieldKind.integer,
+    unitKey: 'point',
+    minValue: 1,
+    maxValue: 10,
+    read: (draft) => draft.overallRating,
+    write: (draft, value) => draft.overallRating = value as int?,
+  ),
 ]);
 
 /// 某个分区里已登记的标量字段。
@@ -376,21 +549,35 @@ class ListingExtraFeesEntry extends ListingSectionEntry {
   const ListingExtraFeesEntry();
 }
 
+class ListingAppliancesEntry extends ListingSectionEntry {
+  const ListingAppliancesEntry();
+}
+
+class ListingProsEntry extends ListingSectionEntry {
+  const ListingProsEntry();
+}
+
+class ListingConsEntry extends ListingSectionEntry {
+  const ListingConsEntry();
+}
+
 /// 分区按界面展示顺序排列的条目。
 ///
-/// 标量字段按登记顺序；费用分区的额外固定费用清单排在 `agencyFeeType` 之前，
-/// 即水费、电费之后、中介费之前。
+/// 标量字段按登记顺序；室内配置分区的家电清单排在最前；多媒体与主观决策分区的
+/// 优点和缺点列表排在综合评分之前；费用分区的额外固定费用清单排在 `agencyFeeType`
+/// 之前，即水费、电费之后、中介费之前。
 List<ListingSectionEntry> listingSectionEntries(ListingSection section) {
   final entries = <ListingSectionEntry>[];
-  if (section != ListingSection.costs) {
-    for (final field in listingFieldsIn(section)) {
-      entries.add(ListingFieldEntry(field));
-    }
-    return entries;
+  if (section == ListingSection.inspection) {
+    entries.add(const ListingAppliancesEntry());
   }
   for (final field in listingFieldsIn(section)) {
-    if (field.key == 'agencyFeeType') {
+    if (section == ListingSection.costs && field.key == 'agencyFeeType') {
       entries.add(const ListingExtraFeesEntry());
+    }
+    if (section == ListingSection.media && field.key == 'overallRating') {
+      entries.add(const ListingProsEntry());
+      entries.add(const ListingConsEntry());
     }
     entries.add(ListingFieldEntry(field));
   }
@@ -407,7 +594,19 @@ bool listingSectionIsFilled(ListingDraft draft, ListingSection section) {
       draft.extraFees.any(isExtraFeeFilled)) {
     return true;
   }
+  if (section == ListingSection.inspection &&
+      draft.appliances.any(isApplianceFilled)) {
+    return true;
+  }
+  if (section == ListingSection.media &&
+      (_hasNonBlankText(draft.pros) || _hasNonBlankText(draft.cons))) {
+    return true;
+  }
   return listingFieldsIn(section).any((field) => field.isFilled(draft));
+}
+
+bool _hasNonBlankText(List<String> items) {
+  return items.any((item) => item.trim().isNotEmpty);
 }
 
 /// 已填的分区数（满分为五个分区）。

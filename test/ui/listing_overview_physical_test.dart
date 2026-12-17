@@ -152,20 +152,23 @@ void main() {
     await tapSection('房屋物理参数');
     expect(find.text('建筑面积'), findsOneWidget);
 
-    expect(find.text('这个分区暂未开放录入'), findsNothing);
     expect(find.text('月租'), findsNothing);
     await tapSection('费用与租约条款');
     expect(find.text('月租'), findsOneWidget);
-    expect(find.text('这个分区暂未开放录入'), findsNothing);
     await tapSection('费用与租约条款');
     expect(find.text('月租'), findsNothing);
 
-    for (final title in ['室内配置与现场验房', '多媒体与主观决策']) {
-      await tapSection(title);
-      expect(find.text('这个分区暂未开放录入'), findsOneWidget);
-      await tapSection(title);
-      expect(find.text('这个分区暂未开放录入'), findsNothing);
-    }
+    expect(find.text('采光白天等级'), findsNothing);
+    await tapSection('室内配置与现场验房');
+    expect(find.text('采光白天等级'), findsOneWidget);
+    await tapSection('室内配置与现场验房');
+    expect(find.text('采光白天等级'), findsNothing);
+
+    expect(find.text('出租方印象'), findsNothing);
+    await tapSection('多媒体与主观决策');
+    expect(find.text('出租方印象'), findsOneWidget);
+    await tapSection('多媒体与主观决策');
+    expect(find.text('出租方印象'), findsNothing);
   });
 
   testWidgets('房源来源可以增删，保存后详情页只显示填写的来源', (tester) async {

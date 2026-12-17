@@ -52,6 +52,20 @@ class _ExtraFeeControllers {
   }
 }
 
+class _ApplianceControllers {
+  _ApplianceControllers(ApplianceDraft appliance)
+    : name = TextEditingController(text: appliance.name),
+      quantity = TextEditingController(text: '${appliance.quantity}');
+
+  final TextEditingController name;
+  final TextEditingController quantity;
+
+  void dispose() {
+    name.dispose();
+    quantity.dispose();
+  }
+}
+
 class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   final _formKey = GlobalKey<FormState>();
   late final ListingDraft _draft;
@@ -60,6 +74,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   final List<_SourceControllers> _retiredSourceControllers = [];
   final List<_ExtraFeeControllers> _extraFeeControllers = [];
   final List<_ExtraFeeControllers> _retiredExtraFeeControllers = [];
+  final List<_ApplianceControllers> _applianceControllers = [];
+  final List<_ApplianceControllers> _retiredApplianceControllers = [];
+  final List<TextEditingController> _proControllers = [];
+  final List<TextEditingController> _retiredProControllers = [];
+  final List<TextEditingController> _conControllers = [];
+  final List<TextEditingController> _retiredConControllers = [];
   bool _saving = false;
 
   bool get _isEditing => _draft.id != null;
@@ -79,6 +99,15 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
     for (final fee in _draft.extraFees) {
       _extraFeeControllers.add(_ExtraFeeControllers(fee));
+    }
+    for (final appliance in _draft.appliances) {
+      _applianceControllers.add(_ApplianceControllers(appliance));
+    }
+    for (final item in _draft.pros) {
+      _proControllers.add(TextEditingController(text: item));
+    }
+    for (final item in _draft.cons) {
+      _conControllers.add(TextEditingController(text: item));
     }
   }
 
@@ -117,6 +146,24 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
     for (final fee in _retiredExtraFeeControllers) {
       fee.dispose();
+    }
+    for (final appliance in _applianceControllers) {
+      appliance.dispose();
+    }
+    for (final appliance in _retiredApplianceControllers) {
+      appliance.dispose();
+    }
+    for (final controller in _proControllers) {
+      controller.dispose();
+    }
+    for (final controller in _retiredProControllers) {
+      controller.dispose();
+    }
+    for (final controller in _conControllers) {
+      controller.dispose();
+    }
+    for (final controller in _retiredConControllers) {
+      controller.dispose();
     }
     super.dispose();
   }
@@ -179,21 +226,16 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           children.add(_buildField(field));
         case ListingExtraFeesEntry():
           children.add(_buildExtraFeesEditor(context));
+        case ListingAppliancesEntry():
+          children.add(_buildAppliancesEditor(context));
+        case ListingProsEntry():
+          children.add(_buildProsEditor(context));
+        case ListingConsEntry():
+          children.add(_buildConsEditor(context));
       }
     }
     if (section == ListingSection.overview) {
       children.add(_buildSourcesEditor(context));
-    }
-    if (entries.isEmpty && section != ListingSection.overview) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(context.t.listingForm.sectionComingSoon),
-          ),
-        ),
-      );
     }
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -239,9 +281,10 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
             decoration: InputDecoration(
               labelText: label,
               suffixText: listingUnitLabel(field.unitKey),
+              helperText: _rangeHelper(field),
               border: const OutlineInputBorder(),
             ),
-            validator: (value) => _validateInteger(context, value),
+            validator: (value) => _validateInteger(context, value, field),
             onChanged: (value) => _onNumericChanged(field, value),
           ),
         );
@@ -325,13 +368,43 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
   }
 
-  String? _validateInteger(BuildContext context, String? value) {
+  String? _rangeHelper(ListingFieldSpec field) {
+    final min = field.minValue;
+    final max = field.maxValue;
+    if (min == null || max == null) {
+      return null;
+    }
+    return '$min–$max';
+  }
+
+  String? _validateInteger(
+    BuildContext context,
+    String? value,
+    ListingFieldSpec field,
+  ) {
     final text = (value ?? '').trim();
     if (text.isEmpty) {
       return null;
     }
-    return int.tryParse(text) == null
-        ? context.t.listingForm.integerInvalid
+    final parsed = int.tryParse(text);
+    if (parsed == null) {
+      return context.t.listingForm.integerInvalid;
+    }
+    final min = field.minValue;
+    final max = field.maxValue;
+    if ((min != null && parsed < min) || (max != null && parsed > max)) {
+      return context.t.listingForm.integerRangeInvalid(
+        min: min ?? parsed,
+        max: max ?? parsed,
+      );
+    }
+    return null;
+  }
+
+  String? _validatePositiveInteger(BuildContext context, String? value) {
+    final parsed = int.tryParse((value ?? '').trim());
+    return parsed == null || parsed < 1
+        ? context.t.listingForm.positiveIntegerInvalid
         : null;
   }
 
@@ -680,6 +753,285 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     });
   }
 
+  Widget _buildAppliancesEditor(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                listingFieldLabel('appliances'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _addAppliance,
+              icon: const Icon(Icons.add),
+              label: Text(context.t.listingForm.addAppliance),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              context.t.listingForm.presetAppliances,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final preset in appliancePresetNames())
+              FilterChip(
+                label: Text(preset),
+                selected: _draft.appliances.any(
+                  (appliance) => appliance.name.trim() == preset,
+                ),
+                onSelected: (selected) =>
+                    _togglePresetAppliance(preset, selected),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _draft.appliances.length; i++)
+          _buildApplianceEditor(context, i),
+        if (_draft.appliances.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(context.t.common.notFilled),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildApplianceEditor(BuildContext context, int index) {
+    final controllers = _applianceControllers[index];
+    final appliance = _draft.appliances[index];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextFormField(
+              controller: controllers.name,
+              decoration: InputDecoration(
+                labelText: listingFieldLabel('applianceName'),
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (value) {
+                final trimmed = value.trim();
+                setState(() {
+                  appliance.name = trimmed;
+                });
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: TextFormField(
+              controller: controllers.quantity,
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              decoration: InputDecoration(
+                labelText: listingFieldLabel('applianceQuantity'),
+                border: const OutlineInputBorder(),
+              ),
+              validator: (value) => _validatePositiveInteger(context, value),
+              onChanged: (value) {
+                final parsed = int.tryParse(value.trim());
+                setState(() {
+                  if (parsed != null) {
+                    appliance.quantity = parsed;
+                  }
+                });
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: context.t.listingForm.removeAppliance,
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _removeAppliance(index),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _togglePresetAppliance(String preset, bool selected) {
+    setState(() {
+      if (selected) {
+        final exists = _draft.appliances.any(
+          (appliance) => appliance.name.trim() == preset,
+        );
+        if (!exists) {
+          final appliance = ApplianceDraft(name: preset);
+          _draft.appliances.add(appliance);
+          _applianceControllers.add(_ApplianceControllers(appliance));
+        }
+        return;
+      }
+      for (var i = _draft.appliances.length - 1; i >= 0; i--) {
+        if (_draft.appliances[i].name.trim() == preset) {
+          _draft.appliances.removeAt(i);
+          _retiredApplianceControllers.add(_applianceControllers.removeAt(i));
+        }
+      }
+    });
+  }
+
+  void _addAppliance() {
+    setState(() {
+      final appliance = ApplianceDraft(name: '');
+      _draft.appliances.add(appliance);
+      _applianceControllers.add(_ApplianceControllers(appliance));
+    });
+  }
+
+  void _removeAppliance(int index) {
+    setState(() {
+      _draft.appliances.removeAt(index);
+      _retiredApplianceControllers.add(_applianceControllers.removeAt(index));
+    });
+  }
+
+  Widget _buildProsEditor(BuildContext context) {
+    return _buildSentenceListEditor(
+      context,
+      title: listingFieldLabel('pros'),
+      itemLabel: listingFieldLabel('prosItem'),
+      addLabel: context.t.listingForm.addPro,
+      removeTooltip: context.t.listingForm.removePro,
+      items: _draft.pros,
+      controllers: _proControllers,
+      onAdd: () => _addSentence(_draft.pros, _proControllers),
+      onRemove: (index) => _removeSentence(
+        _draft.pros,
+        _proControllers,
+        _retiredProControllers,
+        index,
+      ),
+    );
+  }
+
+  Widget _buildConsEditor(BuildContext context) {
+    return _buildSentenceListEditor(
+      context,
+      title: listingFieldLabel('cons'),
+      itemLabel: listingFieldLabel('consItem'),
+      addLabel: context.t.listingForm.addCon,
+      removeTooltip: context.t.listingForm.removeCon,
+      items: _draft.cons,
+      controllers: _conControllers,
+      onAdd: () => _addSentence(_draft.cons, _conControllers),
+      onRemove: (index) => _removeSentence(
+        _draft.cons,
+        _conControllers,
+        _retiredConControllers,
+        index,
+      ),
+    );
+  }
+
+  Widget _buildSentenceListEditor(
+    BuildContext context, {
+    required String title,
+    required String itemLabel,
+    required String addLabel,
+    required String removeTooltip,
+    required List<String> items,
+    required List<TextEditingController> controllers,
+    required VoidCallback onAdd,
+    required void Function(int index) onRemove,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+            ),
+            TextButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add),
+              label: Text(addLabel),
+            ),
+          ],
+        ),
+        for (var i = 0; i < items.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: controllers[i],
+                    decoration: InputDecoration(
+                      labelText: itemLabel,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (value) {
+                      final trimmed = value.trim();
+                      setState(() {
+                        items[i] = trimmed;
+                      });
+                    },
+                  ),
+                ),
+                IconButton(
+                  tooltip: removeTooltip,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => onRemove(i),
+                ),
+              ],
+            ),
+          ),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(context.t.common.notFilled),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _addSentence(
+    List<String> items,
+    List<TextEditingController> controllers,
+  ) {
+    setState(() {
+      items.add('');
+      controllers.add(TextEditingController(text: ''));
+    });
+  }
+
+  void _removeSentence(
+    List<String> items,
+    List<TextEditingController> controllers,
+    List<TextEditingController> retiredControllers,
+    int index,
+  ) {
+    setState(() {
+      items.removeAt(index);
+      retiredControllers.add(controllers.removeAt(index));
+    });
+  }
+
   Future<void> _save() async {
     if (_saving || !(_formKey.currentState?.validate() ?? false)) {
       return;
@@ -697,6 +1049,26 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       if (!isExtraFeeFilled(_draft.extraFees[i])) {
         _draft.extraFees.removeAt(i);
         _retiredExtraFeeControllers.add(_extraFeeControllers.removeAt(i));
+      }
+    }
+    // 名称为空的家电空行不保存。
+    for (var i = _draft.appliances.length - 1; i >= 0; i--) {
+      if (!isApplianceFilled(_draft.appliances[i])) {
+        _draft.appliances.removeAt(i);
+        _retiredApplianceControllers.add(_applianceControllers.removeAt(i));
+      }
+    }
+    // 空的优点、缺点行不保存。
+    for (var i = _draft.pros.length - 1; i >= 0; i--) {
+      if (_draft.pros[i].trim().isEmpty) {
+        _draft.pros.removeAt(i);
+        _retiredProControllers.add(_proControllers.removeAt(i));
+      }
+    }
+    for (var i = _draft.cons.length - 1; i >= 0; i--) {
+      if (_draft.cons[i].trim().isEmpty) {
+        _draft.cons.removeAt(i);
+        _retiredConControllers.add(_conControllers.removeAt(i));
       }
     }
 

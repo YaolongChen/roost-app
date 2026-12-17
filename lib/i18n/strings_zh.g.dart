@@ -49,6 +49,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$sections$zh sections = Translations$sections$zh._(_root);
 	late final Translations$fields$zh fields = Translations$fields$zh._(_root);
 	late final Translations$units$zh units = Translations$units$zh._(_root);
+	late final Translations$appliancePresets$zh appliancePresets = Translations$appliancePresets$zh._(_root);
 	late final Translations$listingForm$zh listingForm = Translations$listingForm$zh._(_root);
 	late final Translations$listingDetail$zh listingDetail = Translations$listingDetail$zh._(_root);
 	late final Translations$listingDelete$zh listingDelete = Translations$listingDelete$zh._(_root);
@@ -309,6 +310,84 @@ class Translations$fields$zh {
 	/// zh: '可入住日期'
 	String get availableFrom => '可入住日期';
 
+	/// zh: '家电清单'
+	String get appliances => '家电清单';
+
+	/// zh: '家电名称'
+	String get applianceName => '家电名称';
+
+	/// zh: '数量'
+	String get applianceQuantity => '数量';
+
+	/// zh: '采光白天等级'
+	String get daylightDayLevel => '采光白天等级';
+
+	/// zh: '采光白天照度'
+	String get daylightDayLux => '采光白天照度';
+
+	/// zh: '采光白天备注'
+	String get daylightDayNote => '采光白天备注';
+
+	/// zh: '采光夜间等级'
+	String get daylightNightLevel => '采光夜间等级';
+
+	/// zh: '采光夜间照度'
+	String get daylightNightLux => '采光夜间照度';
+
+	/// zh: '采光夜间备注'
+	String get daylightNightNote => '采光夜间备注';
+
+	/// zh: '噪音白天等级'
+	String get noiseDayLevel => '噪音白天等级';
+
+	/// zh: '噪音白天分贝'
+	String get noiseDayDb => '噪音白天分贝';
+
+	/// zh: '噪音白天备注'
+	String get noiseDayNote => '噪音白天备注';
+
+	/// zh: '噪音夜间等级'
+	String get noiseNightLevel => '噪音夜间等级';
+
+	/// zh: '噪音夜间分贝'
+	String get noiseNightDb => '噪音夜间分贝';
+
+	/// zh: '噪音夜间备注'
+	String get noiseNightNote => '噪音夜间备注';
+
+	/// zh: '卫生状况等级'
+	String get hygieneLevel => '卫生状况等级';
+
+	/// zh: '卫生状况备注'
+	String get hygieneNote => '卫生状况备注';
+
+	/// zh: '水压等级'
+	String get waterPressureLevel => '水压等级';
+
+	/// zh: '水压备注'
+	String get waterPressureNote => '水压备注';
+
+	/// zh: '排水等级'
+	String get drainageLevel => '排水等级';
+
+	/// zh: '排水备注'
+	String get drainageNote => '排水备注';
+
+	/// zh: '出租方印象'
+	String get landlordImpression => '出租方印象';
+
+	/// zh: '优点'
+	String get pros => '优点';
+
+	/// zh: '优点条目'
+	String get prosItem => '优点条目';
+
+	/// zh: '缺点'
+	String get cons => '缺点';
+
+	/// zh: '缺点条目'
+	String get consItem => '缺点条目';
+
 	/// zh: '综合评分'
 	String get overallRating => '综合评分';
 }
@@ -344,6 +423,51 @@ class Translations$units$zh {
 
 	/// zh: '层'
 	String get floor => '层';
+
+	/// zh: 'lux'
+	String get lux => 'lux';
+
+	/// zh: 'dB'
+	String get decibel => 'dB';
+}
+
+// Path: appliancePresets
+class Translations$appliancePresets$zh {
+	Translations$appliancePresets$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '空调'
+	String get airConditioner => '空调';
+
+	/// zh: '冰箱'
+	String get fridge => '冰箱';
+
+	/// zh: '洗衣机'
+	String get washingMachine => '洗衣机';
+
+	/// zh: '热水器'
+	String get waterHeater => '热水器';
+
+	/// zh: '电视'
+	String get television => '电视';
+
+	/// zh: '微波炉'
+	String get microwave => '微波炉';
+
+	/// zh: '燃气灶'
+	String get gasStove => '燃气灶';
+
+	/// zh: '抽油烟机'
+	String get rangeHood => '抽油烟机';
+
+	/// zh: '洗碗机'
+	String get dishwasher => '洗碗机';
+
+	/// zh: '烘干机'
+	String get dryer => '烘干机';
 }
 
 // Path: listingForm
@@ -384,14 +508,38 @@ class Translations$listingForm$zh {
 	/// zh: '删除固定费用'
 	String get removeExtraFee => '删除固定费用';
 
+	/// zh: '添加家电'
+	String get addAppliance => '添加家电';
+
+	/// zh: '删除家电'
+	String get removeAppliance => '删除家电';
+
+	/// zh: '预设项'
+	String get presetAppliances => '预设项';
+
+	/// zh: '请输入正整数'
+	String get positiveIntegerInvalid => '请输入正整数';
+
+	/// zh: '添加优点'
+	String get addPro => '添加优点';
+
+	/// zh: '删除优点'
+	String get removePro => '删除优点';
+
+	/// zh: '添加缺点'
+	String get addCon => '添加缺点';
+
+	/// zh: '删除缺点'
+	String get removeCon => '删除缺点';
+
 	/// zh: '请输入整数'
 	String get integerInvalid => '请输入整数';
 
+	/// zh: '请输入 $min 到 $max 的整数'
+	String integerRangeInvalid({required Object min, required Object max}) => '请输入 ${min} 到 ${max} 的整数';
+
 	/// zh: '请输入数字'
 	String get numberInvalid => '请输入数字';
-
-	/// zh: '这个分区暂未开放录入'
-	String get sectionComingSoon => '这个分区暂未开放录入';
 }
 
 // Path: listingDetail
@@ -833,6 +981,32 @@ extension on Translations {
 			'fields.agencyFeeValue' => '中介费数值',
 			'fields.minLeaseMonths' => '最短起租期',
 			'fields.availableFrom' => '可入住日期',
+			'fields.appliances' => '家电清单',
+			'fields.applianceName' => '家电名称',
+			'fields.applianceQuantity' => '数量',
+			'fields.daylightDayLevel' => '采光白天等级',
+			'fields.daylightDayLux' => '采光白天照度',
+			'fields.daylightDayNote' => '采光白天备注',
+			'fields.daylightNightLevel' => '采光夜间等级',
+			'fields.daylightNightLux' => '采光夜间照度',
+			'fields.daylightNightNote' => '采光夜间备注',
+			'fields.noiseDayLevel' => '噪音白天等级',
+			'fields.noiseDayDb' => '噪音白天分贝',
+			'fields.noiseDayNote' => '噪音白天备注',
+			'fields.noiseNightLevel' => '噪音夜间等级',
+			'fields.noiseNightDb' => '噪音夜间分贝',
+			'fields.noiseNightNote' => '噪音夜间备注',
+			'fields.hygieneLevel' => '卫生状况等级',
+			'fields.hygieneNote' => '卫生状况备注',
+			'fields.waterPressureLevel' => '水压等级',
+			'fields.waterPressureNote' => '水压备注',
+			'fields.drainageLevel' => '排水等级',
+			'fields.drainageNote' => '排水备注',
+			'fields.landlordImpression' => '出租方印象',
+			'fields.pros' => '优点',
+			'fields.prosItem' => '优点条目',
+			'fields.cons' => '缺点',
+			'fields.consItem' => '缺点条目',
 			'fields.overallRating' => '综合评分',
 			'units.yuan' => '元',
 			'units.month' => '月',
@@ -842,6 +1016,18 @@ extension on Translations {
 			'units.hall' => '厅',
 			'units.bathroom' => '卫',
 			'units.floor' => '层',
+			'units.lux' => 'lux',
+			'units.decibel' => 'dB',
+			'appliancePresets.airConditioner' => '空调',
+			'appliancePresets.fridge' => '冰箱',
+			'appliancePresets.washingMachine' => '洗衣机',
+			'appliancePresets.waterHeater' => '热水器',
+			'appliancePresets.television' => '电视',
+			'appliancePresets.microwave' => '微波炉',
+			'appliancePresets.gasStove' => '燃气灶',
+			'appliancePresets.rangeHood' => '抽油烟机',
+			'appliancePresets.dishwasher' => '洗碗机',
+			'appliancePresets.dryer' => '烘干机',
 			'listingForm.newTitle' => '新建房源',
 			'listingForm.editTitle' => '编辑房源',
 			'listingForm.save' => '保存',
@@ -852,9 +1038,17 @@ extension on Translations {
 			'listingForm.removeSource' => '删除来源',
 			'listingForm.addExtraFee' => '添加固定费用',
 			'listingForm.removeExtraFee' => '删除固定费用',
+			'listingForm.addAppliance' => '添加家电',
+			'listingForm.removeAppliance' => '删除家电',
+			'listingForm.presetAppliances' => '预设项',
+			'listingForm.positiveIntegerInvalid' => '请输入正整数',
+			'listingForm.addPro' => '添加优点',
+			'listingForm.removePro' => '删除优点',
+			'listingForm.addCon' => '添加缺点',
+			'listingForm.removeCon' => '删除缺点',
 			'listingForm.integerInvalid' => '请输入整数',
+			'listingForm.integerRangeInvalid' => ({required Object min, required Object max}) => '请输入 ${min} 到 ${max} 的整数',
 			'listingForm.numberInvalid' => '请输入数字',
-			'listingForm.sectionComingSoon' => '这个分区暂未开放录入',
 			'listingDetail.title' => '房源详情',
 			'listingDetail.edit' => '编辑',
 			'listingDetail.notFound' => '房源不存在',
