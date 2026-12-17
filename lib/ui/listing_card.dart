@@ -65,7 +65,7 @@ class ListingCard extends ConsumerWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(listing.address ?? context.t.location.notLocated),
+            Text(_addressText(context)),
             const SizedBox(height: 4),
             Wrap(
               spacing: 16,
@@ -110,6 +110,14 @@ class ListingCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// 地址；没填或只有空白时显示「未定位」。
+  String _addressText(BuildContext context) {
+    final address = listing.address?.trim();
+    return address == null || address.isEmpty
+        ? context.t.location.notLocated
+        : address;
   }
 
   /// 室、厅、卫里填了哪几个就显示哪几个；三个都没填时显示「未填」。

@@ -259,6 +259,17 @@ void main() {
       ),
     );
     await saveListingForTest(tester, repository, ListingDraft(name: '还没定位的房源'));
+    // 有坐标但地址只有空白：按「地址为空」处理。
+    await saveListingForTest(
+      tester,
+      repository,
+      ListingDraft(
+        name: '地址是空白串的房源',
+        address: '   ',
+        longitude: 116.3,
+        latitude: 39.9,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('阳光里两居'), findsOneWidget);
@@ -270,12 +281,12 @@ void main() {
     expect(find.widgetWithText(Chip, '考虑中'), findsOneWidget);
     expect(find.text('北京市海淀区中关村大街 1 号'), findsOneWidget);
     expect(find.bySemanticsLabel('阳光里两居的封面'), findsOneWidget);
-    // 有封面的卡片读到了字节、不再显示占位图标；占位图标只出现在没有封面的那张上。
-    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    // 有封面的卡片读到了字节、不再显示占位图标；占位图标只出现在另外两张没有封面的卡片上。
+    expect(find.byIcon(Icons.image_outlined), findsNWidgets(2));
 
-    // 没有地址的房源显示「未定位」，没有封面就不显示封面。
-    expect(find.text('未定位'), findsOneWidget);
+    // 没有地址的房源和地址只有空白的房源都显示「未定位」，没有封面就不显示封面。
+    expect(find.text('未定位'), findsNWidgets(2));
     expect(find.bySemanticsLabel('还没定位的房源的封面'), findsNothing);
-    expect(find.text('所属分组 未分组'), findsOneWidget);
+    expect(find.text('所属分组 未分组'), findsNWidgets(2));
   });
 }

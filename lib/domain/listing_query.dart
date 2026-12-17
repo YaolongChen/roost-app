@@ -17,7 +17,11 @@ enum ListingSort {
   buildingArea,
 
   /// 看房日期。
-  viewingDate,
+  viewingDate;
+
+  /// 是否按时间排序：方向文案用「从近到远 / 从远到近」，不是「从高到低 / 从低到高」。
+  bool get sortsByTime =>
+      this == ListingSort.recentlyUpdated || this == ListingSort.viewingDate;
 }
 
 /// 房源列表的查询条件：搜索词、排序和三种筛选。

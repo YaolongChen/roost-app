@@ -317,17 +317,11 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: TextFormField(
+            child: _RentField(
               controller: _minRentController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: labels.minRent,
-                errorText: _minRentError,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => _onRentChanged(),
+              label: labels.minRent,
+              errorText: _minRentError,
+              onChanged: _onRentChanged,
             ),
           ),
           const Padding(
@@ -335,17 +329,11 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
             child: Text('—'),
           ),
           Expanded(
-            child: TextFormField(
+            child: _RentField(
               controller: _maxRentController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: labels.maxRent,
-                errorText: _maxRentError,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => _onRentChanged(),
+              label: labels.maxRent,
+              errorText: _maxRentError,
+              onChanged: _onRentChanged,
             ),
           ),
           if (query.hasFilter)
@@ -381,9 +369,7 @@ String _directionTooltip(
   bool descending,
 ) {
   final labels = context.t.listingsPage;
-  final isDate =
-      sort == ListingSort.recentlyUpdated || sort == ListingSort.viewingDate;
-  if (isDate) {
+  if (sort.sortsByTime) {
     return descending
         ? labels.sortSwitchOldestFirst
         : labels.sortSwitchNewestFirst;
@@ -456,6 +442,35 @@ class _StatusFilterBar extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// 月租区间一侧的输入框：最低或最高月租。
+class _RentField extends StatelessWidget {
+  const _RentField({
+    required this.controller,
+    required this.label,
+    required this.errorText,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String? errorText;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: errorText,
+        border: const OutlineInputBorder(),
+      ),
+      onChanged: (_) => onChanged(),
     );
   }
 }
