@@ -29,8 +29,9 @@ class RoostTestApp {
 ///
 /// widget 测试跑在 fake async 里，直接 await 真实文件 I/O 会挂起：临时目录的创建和
 /// 清理用 [WidgetTester.runAsync] 包住，等界面触发的文件操作用 [pumpUntil]。
-/// 往库里预置房源用 [saveListingForTest]：同一个 [WidgetTester.runAsync] 里连续
-/// 调两次 `saveListing` 会卡在第二次写库。
+/// 往库里预置数据要一次写库调用一次 [runDbWriteForTest]（[saveListingForTest]、
+/// [createGroupForTest] 是它的薄包装）：同一个 [WidgetTester.runAsync] 里连续写两次库，
+/// 会卡在第二次写库。
 ///
 /// 中文界面下 `tester.pageBack()` 找不到返回按钮：它先按英文 tooltip `Back` 找，
 /// 找不到再找 Cupertino 的返回按钮，而中文的返回按钮 tooltip 是「返回」；点返回用
@@ -64,18 +65,38 @@ Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
   return RoostTestApp(database: database, mediaDirectory: mediaDirectory);
 }
 
-/// 在界面测试里预置一条房源：写库单独包一层 [WidgetTester.runAsync] 再 pump。
+/// 在界面测试里执行一次写库：包一层 [WidgetTester.runAsync] 再 pump，返回写入结果。
 ///
-/// 同一个 [WidgetTester.runAsync] 里连续写两次库会卡在第二次写库；预置多条房源时
-/// 逐条调用本函数。
+/// 每次只做一次写库操作；需要连续写多条数据时逐次调用本函数（或它的包装）。
+/// 同一个 [WidgetTester.runAsync] 里连续写两次库，会卡在第二次写库。
+Future<T?> runDbWriteForTest<T>(
+  WidgetTester tester,
+  Future<T> Function() write,
+) async {
+  final result = await tester.runAsync(write);
+  await tester.pump();
+  return result;
+}
+
+/// 在界面测试里预置一条房源。
 Future<int> saveListingForTest(
   WidgetTester tester,
   ListingRepository repository,
   ListingDraft draft,
 ) async {
-  final id = (await tester.runAsync(() => repository.saveListing(draft)))!;
-  await tester.pump();
-  return id;
+  return (await runDbWriteForTest(
+    tester,
+    () => repository.saveListing(draft),
+  ))!;
+}
+
+/// 在界面测试里预置一个分组。
+Future<int> createGroupForTest(
+  WidgetTester tester,
+  ListingRepository repository,
+  String name,
+) async {
+  return (await runDbWriteForTest(tester, () => repository.createGroup(name)))!;
 }
 
 /// 等到 [done] 成立：界面里的文件操作是真实 I/O，widget 测试的 fake async 里等不到它，

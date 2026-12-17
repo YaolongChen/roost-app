@@ -20,17 +20,6 @@ Future<void> createGroupInUi(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
-/// 预置一个分组。和 [saveListingForTest] 一样，每次写库单独包一层 runAsync。
-Future<int> createGroupForTest(
-  WidgetTester tester,
-  ListingRepository repository,
-  String name,
-) async {
-  final id = (await tester.runAsync(() => repository.createGroup(name)))!;
-  await tester.pump();
-  return id;
-}
-
 void main() {
   testWidgets('界面缝：建分组、给房源设两个分组、按其中一个筛选', (tester) async {
     useTallView(tester);
