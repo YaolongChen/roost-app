@@ -29,3 +29,4 @@ master 受保护：改动走分支加 PR，`.github/workflows/ci.yml` 里的 `ch
 - 国际化文本生成: `dart run slang`
 - Codegen: `dart run build_runner build`
 - Unit/Widget Tests: `flutter test`
+- 本机 Windows 上 `flutter` 会写 Flutter SDK 缓存和 Android SDK；受限沙箱里可能无输出卡住，要用有完整文件访问权限的会话运行。

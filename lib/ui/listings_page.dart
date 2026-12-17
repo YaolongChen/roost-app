@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roost/data/database/app_database.dart';
+import 'package:roost/domain/listing_group_filter.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
+import 'package:roost/ui/group_list_tab.dart';
 import 'package:roost/ui/listing_card.dart';
 import 'package:roost/ui/listing_form_page.dart';
 
@@ -29,12 +32,38 @@ class ListingsPage extends StatelessWidget {
   }
 }
 
-/// 房源列表：还没有房源时显示空状态，右下角新建房源。
-class ListingListTab extends ConsumerWidget {
+/// 房源列表：可按分组多选筛选（含「未分组」），右下角新建房源。
+class ListingListTab extends ConsumerStatefulWidget {
   const ListingListTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListingListTab> createState() => _ListingListTabState();
+}
+
+class _ListingListTabState extends ConsumerState<ListingListTab> {
+  ListingGroupFilter _filter = const ListingGroupFilter();
+
+  @override
+  Widget build(BuildContext context) {
+    final listingsAsync = ref.watch(listingsProvider);
+    final groupsAsync = ref.watch(groupsProvider);
+    final linksAsync = ref.watch(listingGroupLinksProvider);
+    final Widget body;
+    if (listingsAsync.hasError || groupsAsync.hasError || linksAsync.hasError) {
+      body = Center(child: Text(context.t.listingsPage.loadFailed));
+    } else if (!listingsAsync.hasValue ||
+        !groupsAsync.hasValue ||
+        !linksAsync.hasValue) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      body = _buildContent(
+        context,
+        listingsAsync.value!,
+        groupsAsync.value!,
+        linksAsync.value!,
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
@@ -44,45 +73,104 @@ class ListingListTab extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: Text(context.t.listingsPage.newListing),
       ),
-      body: ref
-          .watch(listingsProvider)
-          .when(
-            data: (listings) => listings.isEmpty
-                ? Center(child: Text(context.t.listingsPage.empty))
-                : ListView.builder(
-                    padding: const EdgeInsets.only(top: 8, bottom: 88),
-                    itemCount: listings.length,
-                    itemBuilder: (context, index) =>
-                        ListingCard(listing: listings[index]),
-                  ),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) =>
-                Center(child: Text(context.t.listingsPage.loadFailed)),
+      body: body,
+    );
+  }
+
+  Widget _buildContent(
+    BuildContext context,
+    List<Listing> listings,
+    List<Group> groups,
+    List<ListingGroup> links,
+  ) {
+    final groupIdsByListing = <int, Set<int>>{};
+    for (final link in links) {
+      groupIdsByListing
+          .putIfAbsent(link.listingId, () => <int>{})
+          .add(link.groupId);
+    }
+    final knownGroupIds = {for (final group in groups) group.id};
+    final filter = _filter.retainingGroups(knownGroupIds);
+    final filteredListings = [
+      for (final listing in listings)
+        if (filter.matches(groupIdsByListing[listing.id] ?? const <int>{}))
+          listing,
+    ];
+
+    return Column(
+      children: [
+        if (groups.isNotEmpty || listings.isNotEmpty)
+          _GroupFilterBar(
+            groups: groups,
+            filter: filter,
+            onChanged: (next) => setState(() => _filter = next),
           ),
+        Expanded(
+          child: filteredListings.isEmpty
+              ? Center(
+                  child: Text(
+                    listings.isEmpty
+                        ? context.t.listingsPage.empty
+                        : context.t.listingsPage.noMatchingListings,
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(top: 8, bottom: 88),
+                  itemCount: filteredListings.length,
+                  itemBuilder: (context, index) {
+                    final listing = filteredListings[index];
+                    final groupIds =
+                        groupIdsByListing[listing.id] ?? const <int>{};
+                    final groupNames = [
+                      for (final group in groups)
+                        if (groupIds.contains(group.id)) group.name,
+                    ];
+                    return ListingCard(
+                      listing: listing,
+                      groupNames: groupNames,
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }
 
-/// 分组列表：还没有分组时显示空状态。
-class GroupListTab extends ConsumerWidget {
-  const GroupListTab({super.key});
+/// 房源列表顶部的分组筛选：分组可多选，另有「未分组」。
+class _GroupFilterBar extends StatelessWidget {
+  const _GroupFilterBar({
+    required this.groups,
+    required this.filter,
+    required this.onChanged,
+  });
+
+  final List<Group> groups;
+  final ListingGroupFilter filter;
+  final ValueChanged<ListingGroupFilter> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ref
-        .watch(groupsProvider)
-        .when(
-          data: (groups) => groups.isEmpty
-              ? Center(child: Text(context.t.listingsPage.groupsEmpty))
-              : ListView(
-                  children: [
-                    for (final group in groups)
-                      ListTile(title: Text(group.name)),
-                  ],
-                ),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) =>
-              Center(child: Text(context.t.listingsPage.loadFailed)),
-        );
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final group in groups)
+            FilterChip(
+              label: Text(group.name),
+              selected: filter.groupIds.contains(group.id),
+              onSelected: (selected) =>
+                  onChanged(filter.toggleGroup(group.id, selected)),
+            ),
+          FilterChip(
+            label: Text(context.t.listingsPage.ungrouped),
+            selected: filter.includeUngrouped,
+            onSelected: (selected) => onChanged(filter.setUngrouped(selected)),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -19,7 +19,26 @@
     "newListing": "新建房源",
     "empty": "还没有房源",
     "groupsEmpty": "还没有分组",
+    "ungrouped": "未分组",
+    "noMatchingListings": "没有符合条件的房源",
     "loadFailed": "加载失败"
+  },
+  "groupList": {
+    "newGroup": "新建分组",
+    "renameGroup": "重命名分组",
+    "deleteGroup": "删除分组",
+    "groupName": "分组名称",
+    "create": "创建",
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "nameRequired": "请填写分组名称",
+    "nameTaken": "分组名称已存在",
+    "saveFailed": "保存失败",
+    "deleteFailed": "删除失败",
+    "deleteMessage": "删除后，房源仍会保留，只是不再属于这个分组。",
+    "renameTooltip": "重命名分组「$name」",
+    "deleteTooltip": "删除分组「$name」"
   },
   "settingsPage": {
     "title": "设置"
@@ -33,6 +52,12 @@
   },
   "fields": {
     "name": "名称",
+    "address": "地址",
+    "longitude": "经度",
+    "latitude": "纬度",
+    "nearestDoorDistanceMeters": "到最近门址的距离",
+    "fullAddressText": "完整地址原文",
+    "groups": "所属分组",
     "rentalType": "出租类型",
     "landlordType": "房东类型",
     "viewingStatus": "看房状态",
@@ -114,7 +139,8 @@
     "bathroom": "卫",
     "floor": "层",
     "lux": "lux",
-    "decibel": "dB"
+    "decibel": "dB",
+    "meter": "米"
   },
   "appliancePresets": {
     "airConditioner": "空调",
@@ -162,6 +188,24 @@
     "missingPrefix": "缺",
     "utilitiesNotIncluded": "未含水电",
     "unnamedExtraFee": "未命名固定费用"
+  },
+  "location": {
+    "notLocated": "未定位",
+    "getLocation": "获取位置",
+    "relocate": "重新定位",
+    "retryGeocode": "重试回填地址",
+    "addressMissing": "未取得地址",
+    "locating": "正在定位…",
+    "geocoding": "正在获取地址…",
+    "permissionHint": "定位权限被拒绝或未开启精准定位，请到系统设置开启",
+    "unavailableHint": "定位不可用或超时，请稍后重试",
+    "geocodeFailedHint": "地址回填失败，请稍后重试",
+    "keyMissingHint": "未配置天地图 Key，地址回填不可用",
+    "addressMayBeInaccurate": "地址可能不准",
+    "relocateTitle": "重新定位",
+    "relocateMessage": "重新定位会用当前位置覆盖已保存的坐标和地址，确定继续吗？",
+    "cancel": "取消",
+    "confirm": "确定"
   },
   "listingDelete": {
     "action": "删除",

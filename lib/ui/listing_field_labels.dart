@@ -13,6 +13,11 @@ String listingSectionLabel(ListingSection section) => switch (section) {
 /// 字段名称的中文文案，键与字段登记表一致。
 String listingFieldLabel(String key) => switch (key) {
   'name' => t.fields.name,
+  'address' => t.fields.address,
+  'longitude' => t.fields.longitude,
+  'latitude' => t.fields.latitude,
+  'nearestDoorDistanceMeters' => t.fields.nearestDoorDistanceMeters,
+  'fullAddressText' => t.fields.fullAddressText,
   'rentalType' => t.fields.rentalType,
   'landlordType' => t.fields.landlordType,
   'viewingStatus' => t.fields.viewingStatus,
@@ -109,5 +114,6 @@ String? listingUnitLabel(String? key) => switch (key) {
   'point' => t.units.point,
   'lux' => t.units.lux,
   'decibel' => t.units.decibel,
+  'meter' => t.units.meter,
   _ => key,
 };

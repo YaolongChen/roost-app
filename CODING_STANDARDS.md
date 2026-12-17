@@ -17,3 +17,4 @@
 ## 测试
 
 - widget 测试按用户可见的文本、tooltip 或语义标签定位控件，不按项目内部组件类型定位（如 `find.byType(ListingCard)`）。
+- 输入框用 `test/support/form_helpers.dart` 的 `textField(label)` / `dropdownField(label)` 按可见标签定位；断言某个字段不可编辑时用 `textFieldSemantics(label)` 查语义树。
