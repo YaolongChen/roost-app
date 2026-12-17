@@ -591,6 +591,21 @@ void main() {
     expect(listing.overallRating, 10);
   });
 
+  test('家电数量必须是正整数', () async {
+    for (final quantity in [0, -1]) {
+      expect(
+        () => repository.saveListing(
+          ListingDraft(
+            name: '数量不合法',
+            appliances: [ApplianceDraft(name: '空调', quantity: quantity)],
+          ),
+        ),
+        throwsArgumentError,
+      );
+    }
+    expect(await db.select(db.listings).get(), isEmpty);
+  });
+
   test('媒体文件只存相对路径', () async {
     for (final absolute in ['/data/user/0/a.jpg', 'C:\\media\\a.jpg', '  ']) {
       expect(

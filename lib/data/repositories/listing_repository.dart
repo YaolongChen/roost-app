@@ -3,6 +3,7 @@ import 'package:path/path.dart' as p;
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/domain/listing_draft.dart';
 import 'package:roost/domain/listing_enums.dart';
+import 'package:roost/domain/listing_fields.dart';
 
 export 'package:roost/domain/listing_draft.dart';
 
@@ -45,6 +46,7 @@ class ListingRepository {
     }
     _checkLocation(draft);
     _checkRanges(draft);
+    _checkAppliances(draft);
     _checkMedia(draft.media);
 
     return _db.transaction(() async {
@@ -398,27 +400,27 @@ class ListingRepository {
     }
   }
 
-  /// 等级是 1 到 5，综合评分是 1 到 10。
+  /// 按字段登记表校验有取值范围的整数：等级是 1 到 5，综合评分是 1 到 10。
   void _checkRanges(ListingDraft draft) {
-    final levels = <String, int?>{
-      '采光白天': draft.daylightDayLevel,
-      '采光夜间': draft.daylightNightLevel,
-      '噪音白天': draft.noiseDayLevel,
-      '噪音夜间': draft.noiseNightLevel,
-      '卫生状况': draft.hygieneLevel,
-      '水压': draft.waterPressureLevel,
-      '排水': draft.drainageLevel,
-    };
-    for (final entry in levels.entries) {
-      final level = entry.value;
-      if (level != null && (level < 1 || level > 5)) {
-        throw ArgumentError('${entry.key}的等级必须是 1 到 5');
+    for (final field in listingFields) {
+      final min = field.minValue;
+      final max = field.maxValue;
+      if (min == null || max == null) {
+        continue;
+      }
+      final value = field.read(draft);
+      if (value is int && (value < min || value > max)) {
+        throw ArgumentError('${field.key} 必须在 $min 到 $max 之间');
       }
     }
+  }
 
-    final rating = draft.overallRating;
-    if (rating != null && (rating < 1 || rating > 10)) {
-      throw ArgumentError('综合评分必须是 1 到 10');
+  /// 家电数量必须是正整数。
+  void _checkAppliances(ListingDraft draft) {
+    for (final appliance in draft.appliances) {
+      if (appliance.quantity < 1) {
+        throw ArgumentError('家电数量必须是正整数');
+      }
     }
   }
 

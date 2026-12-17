@@ -245,6 +245,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         initiallyExpanded:
             section == ListingSection.overview ||
             section == ListingSection.physical,
+        // 折叠后仍保留子控件：Form.validate 只校验树里的字段，
+        // 不保留的话折叠分区里的非法输入会绕过校验。
+        maintainState: true,
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: children,
@@ -1060,13 +1063,13 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
     // 空的优点、缺点行不保存。
     for (var i = _draft.pros.length - 1; i >= 0; i--) {
-      if (_draft.pros[i].trim().isEmpty) {
+      if (!isShortSentenceFilled(_draft.pros[i])) {
         _draft.pros.removeAt(i);
         _retiredProControllers.add(_proControllers.removeAt(i));
       }
     }
     for (var i = _draft.cons.length - 1; i >= 0; i--) {
-      if (_draft.cons[i].trim().isEmpty) {
+      if (!isShortSentenceFilled(_draft.cons[i])) {
         _draft.cons.removeAt(i);
         _retiredConControllers.add(_conControllers.removeAt(i));
       }

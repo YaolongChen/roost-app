@@ -44,11 +44,13 @@ void main() {
     await enterField(tester, '采光白天照度', '320.5');
     await enterField(tester, '采光白天备注', '下午有直射光');
     await enterField(tester, '采光夜间等级', '2');
+    await enterField(tester, '采光夜间照度', '35');
     await enterField(tester, '采光夜间备注', '路灯偏暗');
     await enterField(tester, '噪音白天等级', '3');
     await enterField(tester, '噪音白天分贝', '52.5');
     await enterField(tester, '噪音白天备注', '临主路');
     await enterField(tester, '噪音夜间等级', '5');
+    await enterField(tester, '噪音夜间分贝', '68');
     await enterField(tester, '噪音夜间备注', '夜间车流明显');
     await enterField(tester, '卫生状况等级', '4');
     await enterField(tester, '卫生状况备注', '厨房油渍少');
@@ -63,7 +65,9 @@ void main() {
 
     expect(find.text('房源详情'), findsOneWidget);
     expect(find.text('320.5 lux'), findsOneWidget);
+    expect(find.text('35 lux'), findsOneWidget);
     expect(find.text('52.5 dB'), findsOneWidget);
+    expect(find.text('68 dB'), findsOneWidget);
     expect(find.text('下午有直射光'), findsOneWidget);
     expect(find.text('路灯偏暗'), findsOneWidget);
     expect(find.text('临主路'), findsOneWidget);
@@ -77,17 +81,17 @@ void main() {
     expect(find.text('5'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
 
-    // 留空的采光夜间照度和噪音夜间分贝保存为空，编辑时也是空的。
+    // 编辑时数值都回填。
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
     await openSection(tester, '室内配置与现场验房');
     expect(
       tester.widget<TextFormField>(textField('采光夜间照度')).controller?.text,
-      isEmpty,
+      '35',
     );
     expect(
       tester.widget<TextFormField>(textField('噪音夜间分贝')).controller?.text,
-      isEmpty,
+      '68',
     );
   });
 
@@ -260,5 +264,60 @@ void main() {
     );
     expect(find.widgetWithText(TextFormField, '优点条目'), findsNothing);
     expect(find.widgetWithText(TextFormField, '缺点条目'), findsNothing);
+
+    // 可选数值留空也能保存。
+    await openSection(tester, '室内配置与现场验房');
+    expect(
+      tester.widget<TextFormField>(textField('采光白天照度')).controller?.text,
+      isEmpty,
+    );
+    expect(
+      tester.widget<TextFormField>(textField('噪音白天分贝')).controller?.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('折叠后的分区仍会校验，非法等级和家电数量不能保存', (tester) async {
+    await pumpRoostApp(tester);
+    await tester.tap(find.text('新建房源'));
+    await tester.pumpAndSettle();
+    await enterField(tester, '名称', '折叠校验');
+    await openSection(tester, '室内配置与现场验房');
+    await enterField(tester, '采光白天等级', '6');
+    await tapVisible(tester, find.text('空调'));
+    final quantity = find.widgetWithText(TextFormField, '数量').first;
+    await tester.ensureVisible(quantity);
+    await tester.pumpAndSettle();
+    await tester.enterText(quantity, '0');
+    await tester.pump();
+
+    // 折叠分区后保存，仍应被表单校验拦住，而不是走到仓储报「保存失败」。
+    await tapVisible(tester, find.text('室内配置与现场验房'));
+    expect(find.text('采光白天等级'), findsNothing);
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('新建房源'), findsOneWidget);
+    expect(find.text('房源详情'), findsNothing);
+    expect(find.text('保存失败'), findsNothing);
+    await openSection(tester, '室内配置与现场验房');
+    expect(find.text('请输入 1 到 5 的整数'), findsOneWidget);
+    expect(find.text('请输入正整数'), findsOneWidget);
+
+    // 只修好等级、数量仍是 0 时，折叠后保存同样被拦住。
+    await enterField(tester, '采光白天等级', '5');
+    await tapVisible(tester, find.text('室内配置与现场验房'));
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('新建房源'), findsOneWidget);
+    expect(find.text('保存失败'), findsNothing);
+
+    await openSection(tester, '室内配置与现场验房');
+    await enterFieldAt(tester, '数量', 0, '2');
+    await tapVisible(tester, find.text('室内配置与现场验房'));
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('房源详情'), findsOneWidget);
+    expect(find.text('空调 ×2'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
   });
 }

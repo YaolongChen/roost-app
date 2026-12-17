@@ -599,14 +599,11 @@ bool listingSectionIsFilled(ListingDraft draft, ListingSection section) {
     return true;
   }
   if (section == ListingSection.media &&
-      (_hasNonBlankText(draft.pros) || _hasNonBlankText(draft.cons))) {
+      (draft.pros.any(isShortSentenceFilled) ||
+          draft.cons.any(isShortSentenceFilled))) {
     return true;
   }
   return listingFieldsIn(section).any((field) => field.isFilled(draft));
-}
-
-bool _hasNonBlankText(List<String> items) {
-  return items.any((item) => item.trim().isNotEmpty);
 }
 
 /// 已填的分区数（满分为五个分区）。

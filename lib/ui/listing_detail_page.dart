@@ -236,30 +236,32 @@ class _DetailSection extends StatelessWidget {
           children.add(_ExtraFeesValue(fees: fees));
         case ListingAppliancesEntry():
           children.add(
-            _AppliancesValue(
-              appliances: [
+            _DetailListValue(
+              label: listingFieldLabel('appliances'),
+              lines: [
                 for (final appliance in draft.appliances)
-                  if (isApplianceFilled(appliance)) appliance,
+                  if (isApplianceFilled(appliance))
+                    '${appliance.name.trim()} ×${appliance.quantity}',
               ],
             ),
           );
         case ListingProsEntry():
           children.add(
-            _StringListValue(
+            _DetailListValue(
               label: listingFieldLabel('pros'),
-              items: [
+              lines: [
                 for (final item in draft.pros)
-                  if (item.trim().isNotEmpty) item.trim(),
+                  if (isShortSentenceFilled(item)) item.trim(),
               ],
             ),
           );
         case ListingConsEntry():
           children.add(
-            _StringListValue(
+            _DetailListValue(
               label: listingFieldLabel('cons'),
-              items: [
+              lines: [
                 for (final item in draft.cons)
-                  if (item.trim().isNotEmpty) item.trim(),
+                  if (isShortSentenceFilled(item)) item.trim(),
               ],
             ),
           );
@@ -440,54 +442,11 @@ class _ExtraFeesValue extends StatelessWidget {
   }
 }
 
-class _AppliancesValue extends StatelessWidget {
-  const _AppliancesValue({required this.appliances});
-
-  final List<ApplianceDraft> appliances;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              listingFieldLabel('appliances'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-          Expanded(
-            child: appliances.isEmpty
-                ? Text(context.t.common.notFilled)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (var i = 0; i < appliances.length; i++)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            bottom: i == appliances.length - 1 ? 0 : 8,
-                          ),
-                          child: Text(
-                            '${appliances[i].name.trim()} ×${appliances[i].quantity}',
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StringListValue extends StatelessWidget {
-  const _StringListValue({required this.label, required this.items});
+class _DetailListValue extends StatelessWidget {
+  const _DetailListValue({required this.label, required this.lines});
 
   final String label;
-  final List<String> items;
+  final List<String> lines;
 
   @override
   Widget build(BuildContext context) {
@@ -501,17 +460,17 @@ class _StringListValue extends StatelessWidget {
             child: Text(label, style: Theme.of(context).textTheme.bodySmall),
           ),
           Expanded(
-            child: items.isEmpty
+            child: lines.isEmpty
                 ? Text(context.t.common.notFilled)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (var i = 0; i < items.length; i++)
+                      for (var i = 0; i < lines.length; i++)
                         Padding(
                           padding: EdgeInsets.only(
-                            bottom: i == items.length - 1 ? 0 : 8,
+                            bottom: i == lines.length - 1 ? 0 : 8,
                           ),
-                          child: Text(items[i]),
+                          child: Text(lines[i]),
                         ),
                     ],
                   ),
