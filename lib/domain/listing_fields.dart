@@ -20,6 +20,7 @@ class ListingFieldSpec {
     this.enumValues = const [],
     this.required = false,
     this.clearable = true,
+    this.formEditable = true,
     this.unitKey,
     this.minValue,
     this.maxValue,
@@ -46,6 +47,12 @@ class ListingFieldSpec {
 
   /// 选中后能否清空回未填；看房状态有默认值，不能清空。
   final bool clearable;
+
+  /// 能否在录入表单里直接编辑。
+  ///
+  /// 地址、经纬度、完整地址原文和到最近门址的距离只能由定位与逆地理编码写入，
+  /// 不能在表单里手填；详情页和对比表仍从登记表读取它们。
+  final bool formEditable;
 
   /// 单位文案的键；没有单位时为空。
   final String? unitKey;
@@ -77,6 +84,15 @@ class ListingFieldSpec {
   }
 }
 
+/// 地址与定位相关的字段键：由定位与逆地理编码写入，表单里作为一个整体展示。
+const Set<String> listingLocationFieldKeys = {
+  'address',
+  'longitude',
+  'latitude',
+  'nearestDoorDistanceMeters',
+  'fullAddressText',
+};
+
 /// 全部已登记的标量字段，按界面展示顺序排列。
 final List<ListingFieldSpec> listingFields = List.unmodifiable([
   // 基础概况与区位
@@ -87,6 +103,47 @@ final List<ListingFieldSpec> listingFields = List.unmodifiable([
     required: true,
     read: (draft) => draft.name,
     write: (draft, value) => draft.name = (value as String?) ?? '',
+  ),
+  ListingFieldSpec(
+    key: 'address',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    formEditable: false,
+    read: (draft) => draft.address,
+    write: (draft, value) => draft.address = value as String?,
+  ),
+  ListingFieldSpec(
+    key: 'longitude',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.real,
+    formEditable: false,
+    read: (draft) => draft.longitude,
+    write: (draft, value) => draft.longitude = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'latitude',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.real,
+    formEditable: false,
+    read: (draft) => draft.latitude,
+    write: (draft, value) => draft.latitude = value as double?,
+  ),
+  ListingFieldSpec(
+    key: 'nearestDoorDistanceMeters',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.integer,
+    unitKey: 'meter',
+    formEditable: false,
+    read: (draft) => draft.nearestDoorDistanceMeters,
+    write: (draft, value) => draft.nearestDoorDistanceMeters = value as int?,
+  ),
+  ListingFieldSpec(
+    key: 'fullAddressText',
+    section: ListingSection.overview,
+    kind: ListingFieldKind.text,
+    formEditable: false,
+    read: (draft) => draft.fullAddressText,
+    write: (draft, value) => draft.fullAddressText = value as String?,
   ),
   ListingFieldSpec(
     key: 'rentalType',
@@ -545,6 +602,11 @@ class ListingFieldEntry extends ListingSectionEntry {
   final ListingFieldSpec field;
 }
 
+/// 地址与定位：地址、经纬度、完整地址原文和到最近门址的距离整体展示。
+class ListingLocationEntry extends ListingSectionEntry {
+  const ListingLocationEntry();
+}
+
 class ListingExtraFeesEntry extends ListingSectionEntry {
   const ListingExtraFeesEntry();
 }
@@ -563,7 +625,8 @@ class ListingConsEntry extends ListingSectionEntry {
 
 /// 分区按界面展示顺序排列的条目。
 ///
-/// 标量字段按登记顺序；室内配置分区的家电清单排在最前；多媒体与主观决策分区的
+/// 标量字段按登记顺序；基础概况与区位分区的地址与定位字段合并成一个定位条目，
+/// 排在名称之后；室内配置分区的家电清单排在最前；多媒体与主观决策分区的
 /// 优点和缺点列表排在综合评分之前；费用分区的额外固定费用清单排在 `agencyFeeType`
 /// 之前，即水费、电费之后、中介费之前。
 List<ListingSectionEntry> listingSectionEntries(ListingSection section) {
@@ -572,6 +635,13 @@ List<ListingSectionEntry> listingSectionEntries(ListingSection section) {
     entries.add(const ListingAppliancesEntry());
   }
   for (final field in listingFieldsIn(section)) {
+    if (field.key == 'address') {
+      entries.add(const ListingLocationEntry());
+      continue;
+    }
+    if (listingLocationFieldKeys.contains(field.key)) {
+      continue;
+    }
     if (section == ListingSection.costs && field.key == 'agencyFeeType') {
       entries.add(const ListingExtraFeesEntry());
     }

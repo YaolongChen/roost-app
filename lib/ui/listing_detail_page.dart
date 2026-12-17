@@ -4,6 +4,7 @@ import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/derived_metrics.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
+import 'package:roost/domain/listing_location.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/group_labels.dart';
@@ -247,6 +248,8 @@ class _DetailSection extends StatelessWidget {
               value: _fieldValue(context, field),
             ),
           );
+        case ListingLocationEntry():
+          children.add(_LocationValue(draft: draft));
         case ListingExtraFeesEntry():
           children.add(_ExtraFeesValue(fees: fees));
         case ListingAppliancesEntry():
@@ -339,6 +342,77 @@ class _DetailSection extends StatelessWidget {
         }
         return keyedEnumLabel(value as KeyedEnum);
     }
+  }
+}
+
+/// 详情页只读的地址与定位：未定位、未取得地址、坐标、距离与可展开的完整地址原文。
+class _LocationValue extends StatelessWidget {
+  const _LocationValue({required this.draft});
+
+  final ListingDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final longitude = draft.longitude;
+    final latitude = draft.latitude;
+    if (longitude == null || latitude == null) {
+      return _DetailRow(
+        label: listingFieldLabel('address'),
+        value: context.t.location.notLocated,
+      );
+    }
+
+    final address = draft.address?.trim() ?? '';
+    final fullAddressText = draft.fullAddressText?.trim() ?? '';
+    final distance = draft.nearestDoorDistanceMeters;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _DetailRow(
+          label: listingFieldLabel('address'),
+          value: address.isEmpty ? context.t.location.addressMissing : address,
+        ),
+        _DetailRow(
+          label: listingFieldLabel('longitude'),
+          value: formatListingNumber(longitude),
+        ),
+        _DetailRow(
+          label: listingFieldLabel('latitude'),
+          value: formatListingNumber(latitude),
+        ),
+        _DetailRow(
+          label: listingFieldLabel('nearestDoorDistanceMeters'),
+          value: distance == null
+              ? context.t.common.notFilled
+              : '$distance ${listingUnitLabel('meter')}',
+        ),
+        if (addressMayBeInaccurate(distance))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              context.t.location.addressMayBeInaccurate,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        if (fullAddressText.isNotEmpty)
+          Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text(
+                listingFieldLabel('fullAddressText'),
+                style: theme.textTheme.bodySmall,
+              ),
+              children: [Text(fullAddressText)],
+            ),
+          ),
+      ],
+    );
   }
 }
 

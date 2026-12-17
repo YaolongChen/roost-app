@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roost/data/location/location_service.dart';
+import 'package:roost/data/location/reverse_geocoder.dart';
 import 'package:roost/domain/listing_draft.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
+import 'package:roost/domain/listing_location.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/listing_detail_page.dart';
@@ -82,6 +85,18 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   final List<TextEditingController> _retiredConControllers = [];
   bool _saving = false;
 
+  /// 正在向系统定位要位置。
+  bool _locating = false;
+
+  /// 正在用已存的坐标做逆地理编码。
+  bool _geocoding = false;
+
+  /// 最近一次定位尝试的失败结果；成功或开始新的定位后清空。
+  LocationResult? _locationFailure;
+
+  /// 最近一次逆地理编码是否失败（未配置 Key 的情况由 Key 是否配置单独判断）。
+  bool _geocodeFailed = false;
+
   bool get _isEditing => _draft.id != null;
 
   @override
@@ -89,6 +104,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     super.initState();
     _draft = widget.initialDraft ?? ListingDraft(name: '');
     for (final field in listingFields) {
+      if (!field.formEditable) {
+        continue;
+      }
       final controller = _controllerFor(field);
       if (controller != null) {
         _controllers[field.key] = controller;
@@ -180,7 +198,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         ),
         actions: [
           TextButton(
-            onPressed: _saving ? null : _save,
+            onPressed: _saving || _locating || _geocoding ? null : _save,
             child: Text(context.t.listingForm.save),
           ),
         ],
@@ -286,6 +304,8 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       switch (entry) {
         case ListingFieldEntry(:final field):
           children.add(_buildField(field));
+        case ListingLocationEntry():
+          children.add(_buildLocationEditor(context));
         case ListingExtraFeesEntry():
           children.add(_buildExtraFeesEditor(context));
         case ListingAppliancesEntry():
@@ -313,6 +333,115 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: children,
+      ),
+    );
+  }
+
+  Widget _buildLocationEditor(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasCoordinates = _draft.longitude != null && _draft.latitude != null;
+    final address = _draft.address?.trim() ?? '';
+    final hasAddress = address.isNotEmpty;
+    final geocoderConfigured = ref.watch(reverseGeocoderProvider).isConfigured;
+    final busy = _locating || _geocoding;
+
+    final statusText = !hasCoordinates
+        ? context.t.location.notLocated
+        : hasAddress
+        ? address
+        : context.t.location.addressMissing;
+
+    final hints = <String>[];
+    final failure = _locationFailure;
+    if (_locating) {
+      hints.add(context.t.location.locating);
+    } else if (_geocoding) {
+      hints.add(context.t.location.geocoding);
+    } else if (failure is LocationPermissionDenied ||
+        failure is LocationNotPrecise) {
+      hints.add(context.t.location.permissionHint);
+    } else if (failure is LocationUnavailable || failure is LocationTimedOut) {
+      hints.add(context.t.location.unavailableHint);
+    } else if (hasCoordinates && !hasAddress) {
+      if (!geocoderConfigured) {
+        hints.add(context.t.location.keyMissingHint);
+      } else if (_geocodeFailed) {
+        hints.add(context.t.location.geocodeFailedHint);
+      }
+    }
+
+    final details = <String>[];
+    if (hasCoordinates) {
+      details.add(
+        '${listingFieldLabel('longitude')} ${formatListingNumber(_draft.longitude!)}  '
+        '${listingFieldLabel('latitude')} ${formatListingNumber(_draft.latitude!)}',
+      );
+      final distance = _draft.nearestDoorDistanceMeters;
+      if (distance != null) {
+        details.add(
+          '${listingFieldLabel('nearestDoorDistanceMeters')} $distance '
+          '${listingUnitLabel('meter')}',
+        );
+      }
+    }
+    final inaccurate =
+        hasCoordinates &&
+        addressMayBeInaccurate(_draft.nearestDoorDistanceMeters);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(listingFieldLabel('address'), style: theme.textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(statusText, style: theme.textTheme.bodyLarge),
+          for (final detail in details)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(detail, style: theme.textTheme.bodySmall),
+            ),
+          if (inaccurate)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                context.t.location.addressMayBeInaccurate,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (hasCoordinates && !hasAddress)
+                OutlinedButton(
+                  onPressed: busy ? null : _retryGeocode,
+                  child: Text(context.t.location.retryGeocode),
+                ),
+              FilledButton.tonalIcon(
+                onPressed: busy ? null : _locate,
+                icon: Icon(
+                  hasCoordinates ? Icons.my_location : Icons.location_searching,
+                ),
+                label: Text(
+                  hasCoordinates
+                      ? context.t.location.relocate
+                      : context.t.location.getLocation,
+                ),
+              ),
+            ],
+          ),
+          for (final hint in hints)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(hint, style: theme.textTheme.bodySmall),
+            ),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+        ],
       ),
     );
   }
@@ -1095,6 +1224,125 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       items.removeAt(index);
       retiredControllers.add(controllers.removeAt(index));
     });
+  }
+
+  bool get _hasCoordinates =>
+      _draft.longitude != null && _draft.latitude != null;
+
+  Future<bool> _confirmRelocate() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.t.location.relocateTitle),
+        content: Text(dialogContext.t.location.relocateMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(dialogContext.t.location.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(dialogContext.t.location.confirm),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// 点「获取位置」或「重新定位」：已有坐标时先确认，确认后才取新位置。
+  Future<void> _locate() async {
+    if (_locating || _geocoding) {
+      return;
+    }
+    if (_hasCoordinates) {
+      final confirmed = await _confirmRelocate();
+      if (!confirmed || !mounted) {
+        return;
+      }
+    }
+    setState(() {
+      _locating = true;
+      _locationFailure = null;
+      _geocodeFailed = false;
+    });
+
+    final result = await ref.read(locationServiceProvider).locate();
+    if (!mounted) {
+      return;
+    }
+    switch (result) {
+      case LocationFix(:final latitude, :final longitude):
+        setState(() {
+          _locating = false;
+          // 新坐标先存下，旧地址和旧距离立即作废，等逆地理编码回填。
+          _draft.longitude = longitude;
+          _draft.latitude = latitude;
+          _draft.address = null;
+          _draft.fullAddressText = null;
+          _draft.nearestDoorDistanceMeters = null;
+        });
+        await _geocodeWithStoredCoordinates();
+      case LocationPermissionDenied():
+      case LocationNotPrecise():
+      case LocationUnavailable():
+      case LocationTimedOut():
+        setState(() {
+          _locating = false;
+          _locationFailure = result;
+        });
+    }
+  }
+
+  /// 用已存的坐标重试回填地址，不重新定位。
+  Future<void> _retryGeocode() async {
+    if (_locating || _geocoding || !_hasCoordinates) {
+      return;
+    }
+    await _geocodeWithStoredCoordinates();
+  }
+
+  Future<void> _geocodeWithStoredCoordinates() async {
+    final longitude = _draft.longitude;
+    final latitude = _draft.latitude;
+    if (longitude == null || latitude == null) {
+      return;
+    }
+    setState(() {
+      _geocoding = true;
+      _geocodeFailed = false;
+    });
+
+    final result = await ref
+        .read(reverseGeocoderProvider)
+        .reverseGeocode(longitude: longitude, latitude: latitude);
+    if (!mounted) {
+      return;
+    }
+    if (_draft.longitude != longitude || _draft.latitude != latitude) {
+      setState(() => _geocoding = false);
+      return;
+    }
+    switch (result) {
+      case GeocodedAddress(
+        :final address,
+        :final fullAddressText,
+        :final nearestDoorDistanceMeters,
+      ):
+        setState(() {
+          _geocoding = false;
+          _draft.address = address;
+          _draft.fullAddressText = fullAddressText;
+          _draft.nearestDoorDistanceMeters = nearestDoorDistanceMeters;
+        });
+      case ReverseGeocoderNotConfigured():
+        setState(() => _geocoding = false);
+      case ReverseGeocodeFailed():
+        setState(() {
+          _geocoding = false;
+          _geocodeFailed = true;
+        });
+    }
   }
 
   Future<void> _save() async {
