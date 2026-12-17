@@ -22,3 +22,10 @@
 ### 提交与 CI
 
 master 受保护：改动走分支加 PR，`.github/workflows/ci.yml` 里的 `check` 通过后再合并。
+
+## Tooling
+- 格式化: `dart format`
+- 静态语法分析: `flutter analyze`
+- 国际化文本生成: `dart run slang`
+- Codegen: `dart run build_runner build`
+- Unit/Widget Tests: `flutter test`
