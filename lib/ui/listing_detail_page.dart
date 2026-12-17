@@ -104,6 +104,21 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: _DetailRow(
+                  label: context.t.fields.groups,
+                  value: detail.groups.isEmpty
+                      ? context.t.listingsPage.ungrouped
+                      : [for (final group in detail.groups) group.name]
+                            .join('、'),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
             child: _CostMetricsCard(draft: draft),
           ),
           for (final section in ListingSection.values)

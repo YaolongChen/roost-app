@@ -11,9 +11,14 @@ import 'package:roost/ui/listing_value_format.dart';
 ///
 /// 没填的字段显示「未填」，不显示 0 或空白。点卡片进入只读详情页。
 class ListingCard extends ConsumerWidget {
-  const ListingCard({super.key, required this.listing});
+  const ListingCard({
+    super.key,
+    required this.listing,
+    this.groupNames = const [],
+  });
 
   final Listing listing;
+  final List<String> groupNames;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,6 +67,12 @@ class ListingCard extends ConsumerWidget {
             _SummaryItem(
               label: context.t.fields.overallRating,
               value: _overallRating(context),
+            ),
+            _SummaryItem(
+              label: context.t.fields.groups,
+              value: groupNames.isEmpty
+                  ? context.t.listingsPage.ungrouped
+                  : groupNames.join('、'),
             ),
           ],
         ),

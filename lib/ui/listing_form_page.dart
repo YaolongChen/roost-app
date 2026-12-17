@@ -205,6 +205,10 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _buildGroupSelector(context),
+              ),
               for (final section in ListingSection.values)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -215,6 +219,64 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         ),
       ),
     );
+  }
+
+  /// 所属分组：一套房源可以选多个分组，也可以一个都不选。
+  Widget _buildGroupSelector(BuildContext context) {
+    final groupsAsync = ref.watch(groupsProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.t.fields.groups,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            groupsAsync.when(
+              data: (groups) {
+                if (groups.isEmpty) {
+                  return Text(context.t.listingsPage.groupsEmpty);
+                }
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final group in groups)
+                      FilterChip(
+                        label: Text(group.name),
+                        selected: _draft.groupIds.contains(group.id),
+                        onSelected: (selected) =>
+                            _toggleGroup(group.id, selected),
+                      ),
+                  ],
+                );
+              },
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: LinearProgressIndicator(),
+              ),
+              error: (error, stackTrace) =>
+                  Text(context.t.listingsPage.loadFailed),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _toggleGroup(int groupId, bool selected) {
+    setState(() {
+      if (selected) {
+        if (!_draft.groupIds.contains(groupId)) {
+          _draft.groupIds.add(groupId);
+        }
+      } else {
+        _draft.groupIds.remove(groupId);
+      }
+    });
   }
 
   Widget _buildSection(BuildContext context, ListingSection section) {
@@ -1073,6 +1135,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         _draft.cons.removeAt(i);
         _retiredConControllers.add(_conControllers.removeAt(i));
       }
+    }
+    // 表单打开期间被删掉的分组不再保存。
+    final currentGroups = ref.read(groupsProvider).value;
+    if (currentGroups != null) {
+      final existingIds = {for (final group in currentGroups) group.id};
+      _draft.groupIds.removeWhere((id) => !existingIds.contains(id));
     }
 
     setState(() => _saving = true);

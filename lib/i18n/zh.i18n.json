@@ -19,7 +19,26 @@
     "newListing": "新建房源",
     "empty": "还没有房源",
     "groupsEmpty": "还没有分组",
+    "ungrouped": "未分组",
+    "noMatchingListings": "没有符合条件的房源",
     "loadFailed": "加载失败"
+  },
+  "groupList": {
+    "newGroup": "新建分组",
+    "renameGroup": "重命名分组",
+    "deleteGroup": "删除分组",
+    "groupName": "分组名称",
+    "create": "创建",
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "nameRequired": "请填写分组名称",
+    "nameTaken": "分组名称已存在",
+    "saveFailed": "保存失败",
+    "deleteFailed": "删除失败",
+    "deleteMessage": "删除后，房源仍会保留，只是不再属于这个分组。",
+    "renameTooltip": "重命名分组「$name」",
+    "deleteTooltip": "删除分组「$name」"
   },
   "settingsPage": {
     "title": "设置"
@@ -33,6 +52,7 @@
   },
   "fields": {
     "name": "名称",
+    "groups": "所属分组",
     "rentalType": "出租类型",
     "landlordType": "房东类型",
     "viewingStatus": "看房状态",

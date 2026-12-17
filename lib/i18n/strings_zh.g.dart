@@ -45,6 +45,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$nav$zh nav = Translations$nav$zh._(_root);
 	late final Translations$common$zh common = Translations$common$zh._(_root);
 	late final Translations$listingsPage$zh listingsPage = Translations$listingsPage$zh._(_root);
+	late final Translations$groupList$zh groupList = Translations$groupList$zh._(_root);
 	late final Translations$settingsPage$zh settingsPage = Translations$settingsPage$zh._(_root);
 	late final Translations$sections$zh sections = Translations$sections$zh._(_root);
 	late final Translations$fields$zh fields = Translations$fields$zh._(_root);
@@ -130,8 +131,68 @@ class Translations$listingsPage$zh {
 	/// zh: '还没有分组'
 	String get groupsEmpty => '还没有分组';
 
+	/// zh: '未分组'
+	String get ungrouped => '未分组';
+
+	/// zh: '没有符合条件的房源'
+	String get noMatchingListings => '没有符合条件的房源';
+
 	/// zh: '加载失败'
 	String get loadFailed => '加载失败';
+}
+
+// Path: groupList
+class Translations$groupList$zh {
+	Translations$groupList$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '新建分组'
+	String get newGroup => '新建分组';
+
+	/// zh: '重命名分组'
+	String get renameGroup => '重命名分组';
+
+	/// zh: '删除分组'
+	String get deleteGroup => '删除分组';
+
+	/// zh: '分组名称'
+	String get groupName => '分组名称';
+
+	/// zh: '创建'
+	String get create => '创建';
+
+	/// zh: '保存'
+	String get save => '保存';
+
+	/// zh: '取消'
+	String get cancel => '取消';
+
+	/// zh: '删除'
+	String get delete => '删除';
+
+	/// zh: '请填写分组名称'
+	String get nameRequired => '请填写分组名称';
+
+	/// zh: '分组名称已存在'
+	String get nameTaken => '分组名称已存在';
+
+	/// zh: '保存失败'
+	String get saveFailed => '保存失败';
+
+	/// zh: '删除失败'
+	String get deleteFailed => '删除失败';
+
+	/// zh: '删除后，房源仍会保留，只是不再属于这个分组。'
+	String get deleteMessage => '删除后，房源仍会保留，只是不再属于这个分组。';
+
+	/// zh: '重命名分组「$name」'
+	String renameTooltip({required Object name}) => '重命名分组「${name}」';
+
+	/// zh: '删除分组「$name」'
+	String deleteTooltip({required Object name}) => '删除分组「${name}」';
 }
 
 // Path: settingsPage
@@ -180,6 +241,9 @@ class Translations$fields$zh {
 
 	/// zh: '名称'
 	String get name => '名称';
+
+	/// zh: '所属分组'
+	String get groups => '所属分组';
 
 	/// zh: '出租类型'
 	String get rentalType => '出租类型';
@@ -930,7 +994,24 @@ extension on Translations {
 			'listingsPage.newListing' => '新建房源',
 			'listingsPage.empty' => '还没有房源',
 			'listingsPage.groupsEmpty' => '还没有分组',
+			'listingsPage.ungrouped' => '未分组',
+			'listingsPage.noMatchingListings' => '没有符合条件的房源',
 			'listingsPage.loadFailed' => '加载失败',
+			'groupList.newGroup' => '新建分组',
+			'groupList.renameGroup' => '重命名分组',
+			'groupList.deleteGroup' => '删除分组',
+			'groupList.groupName' => '分组名称',
+			'groupList.create' => '创建',
+			'groupList.save' => '保存',
+			'groupList.cancel' => '取消',
+			'groupList.delete' => '删除',
+			'groupList.nameRequired' => '请填写分组名称',
+			'groupList.nameTaken' => '分组名称已存在',
+			'groupList.saveFailed' => '保存失败',
+			'groupList.deleteFailed' => '删除失败',
+			'groupList.deleteMessage' => '删除后，房源仍会保留，只是不再属于这个分组。',
+			'groupList.renameTooltip' => ({required Object name}) => '重命名分组「${name}」',
+			'groupList.deleteTooltip' => ({required Object name}) => '删除分组「${name}」',
 			'settingsPage.title' => '设置',
 			'sections.overview' => '基础概况与区位',
 			'sections.physical' => '房屋物理参数',
@@ -938,6 +1019,7 @@ extension on Translations {
 			'sections.inspection' => '室内配置与现场验房',
 			'sections.media' => '多媒体与主观决策',
 			'fields.name' => '名称',
+			'fields.groups' => '所属分组',
 			'fields.rentalType' => '出租类型',
 			'fields.landlordType' => '房东类型',
 			'fields.viewingStatus' => '看房状态',

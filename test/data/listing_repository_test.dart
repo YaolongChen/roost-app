@@ -513,6 +513,99 @@ void main() {
     expect(group.createdAt, isNotNull);
   });
 
+  test('新建分组时去掉首尾空白，重名时抛 DuplicateGroupNameException', () async {
+    await repository.createGroup(' 海淀 ');
+
+    expect((await repository.getGroups()).single.name, '海淀');
+    await expectLater(
+      repository.createGroup('海淀'),
+      throwsA(isA<DuplicateGroupNameException>()),
+    );
+    expect(await repository.getGroups(), hasLength(1));
+  });
+
+  test('分组可以重命名；重名被拒绝且原名不变，改成自己的名字不算重名', () async {
+    final haidian = await repository.createGroup('海淀');
+    await repository.createGroup('朝阳');
+
+    await repository.renameGroup(haidian, '  海淀区  ');
+    expect(
+      [for (final group in await repository.getGroups()) group.name],
+      ['朝阳', '海淀区'],
+    );
+
+    await repository.renameGroup(haidian, '海淀区');
+
+    await expectLater(
+      repository.renameGroup(haidian, '朝阳'),
+      throwsA(isA<DuplicateGroupNameException>()),
+    );
+    expect(
+      [for (final group in await repository.getGroups()) group.name],
+      ['朝阳', '海淀区'],
+    );
+  });
+
+  test('分组名不能为空或只有空白，重命名也一样', () async {
+    await expectLater(repository.createGroup('   '), throwsArgumentError);
+
+    final id = await repository.createGroup('海淀');
+    await expectLater(repository.renameGroup(id, '  '), throwsArgumentError);
+    expect((await repository.getGroups()).single.name, '海淀');
+  });
+
+  test('删除分组只解除归属：房源还在，其他分组的归属不受影响', () async {
+    final haidian = await repository.createGroup('海淀');
+    final chaoyang = await repository.createGroup('朝阳');
+    final first = await repository.saveListing(
+      ListingDraft(name: '两套都进', groupIds: [haidian, chaoyang]),
+    );
+    final second = await repository.saveListing(
+      ListingDraft(name: '只进海淀', groupIds: [haidian]),
+    );
+    final third = await repository.saveListing(ListingDraft(name: '没有分组'));
+
+    await repository.deleteGroup(haidian);
+
+    expect(
+      [for (final group in await repository.getGroups()) group.name],
+      ['朝阳'],
+    );
+
+    final firstDetail = (await repository.getListing(first))!;
+    expect(firstDetail.listing.name, '两套都进');
+    expect([for (final group in firstDetail.groups) group.name], ['朝阳']);
+
+    final secondDetail = (await repository.getListing(second))!;
+    expect(secondDetail.listing.name, '只进海淀');
+    expect(secondDetail.groups, isEmpty);
+
+    final thirdDetail = (await repository.getListing(third))!;
+    expect(thirdDetail.listing.name, '没有分组');
+    expect(thirdDetail.groups, isEmpty);
+
+    expect(await repository.watchListingGroups().first, hasLength(1));
+  });
+
+  test('watchListingGroups 给出当前全部房源与分组关联', () async {
+    final haidian = await repository.createGroup('海淀');
+    final chaoyang = await repository.createGroup('朝阳');
+    final first = await repository.saveListing(
+      ListingDraft(name: '甲', groupIds: [haidian, chaoyang]),
+    );
+    final second = await repository.saveListing(
+      ListingDraft(name: '乙', groupIds: [chaoyang]),
+    );
+    await repository.saveListing(ListingDraft(name: '丙'));
+
+    final links = await repository.watchListingGroups().first;
+
+    expect(
+      {for (final link in links) (link.listingId, link.groupId)},
+      {(first, haidian), (first, chaoyang), (second, chaoyang)},
+    );
+  });
+
   test('直接写库时看房状态默认待看、家电数量默认 1', () async {
     final now = DateTime(2026, 3, 14);
     final listingId = await db

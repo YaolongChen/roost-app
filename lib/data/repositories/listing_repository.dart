@@ -30,6 +30,16 @@ class ListingDetail {
   final List<Group> groups;
 }
 
+/// 新建或重命名分组时，名称与已有分组重复。
+class DuplicateGroupNameException implements Exception {
+  const DuplicateGroupNameException(this.name);
+
+  final String name;
+
+  @override
+  String toString() => '分组名称已存在：$name';
+}
+
 /// 房源和分组的读写入口。
 class ListingRepository {
   ListingRepository(this._db);
@@ -207,20 +217,88 @@ class ListingRepository {
     });
   }
 
-  /// 新建一个分组；名称唯一，重名由数据库唯一约束拒绝。
-  Future<int> createGroup(String name) {
+  /// 新建一个分组；名称唯一，重名时抛 [DuplicateGroupNameException]。
+  Future<int> createGroup(String name) async {
+    final trimmed = _checkedGroupName(name);
+    return _db.transaction(() async {
+      if (await _groupNameExists(trimmed)) {
+        throw DuplicateGroupNameException(trimmed);
+      }
+      try {
+        return await _db
+            .into(_db.groups)
+            .insert(
+              GroupsCompanion(
+                name: Value(trimmed),
+                createdAt: Value(DateTime.now()),
+              ),
+            );
+      } catch (_) {
+        // 数据库的唯一约束是最后一道防线；撞上时仍按重名报出去。
+        if (await _groupNameExists(trimmed)) {
+          throw DuplicateGroupNameException(trimmed);
+        }
+        rethrow;
+      }
+    });
+  }
+
+  /// 重命名一个分组；改成别的已存在的名称时抛 [DuplicateGroupNameException]。
+  Future<void> renameGroup(int id, String name) async {
+    final trimmed = _checkedGroupName(name);
+    await _db.transaction(() async {
+      final group = await (_db.select(
+        _db.groups,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      if (group == null) {
+        throw StateError('要重命名的分组不存在：$id');
+      }
+      if (group.name == trimmed) {
+        return;
+      }
+      if (await _groupNameExists(trimmed, exceptId: id)) {
+        throw DuplicateGroupNameException(trimmed);
+      }
+      try {
+        await (_db.update(_db.groups)..where((table) => table.id.equals(id)))
+            .write(GroupsCompanion(name: Value(trimmed)));
+      } catch (_) {
+        if (await _groupNameExists(trimmed, exceptId: id)) {
+          throw DuplicateGroupNameException(trimmed);
+        }
+        rethrow;
+      }
+    });
+  }
+
+  /// 删除一个分组：只解除房源与它的归属关系，不删除房源。
+  Future<void> deleteGroup(int id) {
+    return _db.transaction(() async {
+      await (_db.delete(
+        _db.listingGroups,
+      )..where((table) => table.groupId.equals(id))).go();
+      await (_db.delete(
+        _db.groups,
+      )..where((table) => table.id.equals(id))).go();
+    });
+  }
+
+  /// 新建一个分组名称的校验与去空白；分组名来自用户输入。
+  String _checkedGroupName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError.value(name, 'name', '分组名称不能为空');
     }
-    return _db
-        .into(_db.groups)
-        .insert(
-          GroupsCompanion(
-            name: Value(trimmed),
-            createdAt: Value(DateTime.now()),
-          ),
-        );
+    return trimmed;
+  }
+
+  Future<bool> _groupNameExists(String name, {int? exceptId}) async {
+    final query = _db.select(_db.groups)
+      ..where((table) => table.name.equals(name));
+    if (exceptId != null) {
+      query.where((table) => table.id.equals(exceptId).not());
+    }
+    return (await query.get()).isNotEmpty;
   }
 
   /// 全部分组，按名称排序。
@@ -235,6 +313,11 @@ class ListingRepository {
     return (_db.select(
       _db.groups,
     )..orderBy([(table) => OrderingTerm.asc(table.name)])).watch();
+  }
+
+  /// 全部房源与分组的关联，用于按分组筛选列表。
+  Stream<List<ListingGroup>> watchListingGroups() {
+    return _db.select(_db.listingGroups).watch();
   }
 
   Future<List<MediaItem>> _mediaOf(int listingId) {

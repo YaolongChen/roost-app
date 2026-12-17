@@ -29,3 +29,8 @@ final listingsProvider = StreamProvider<List<Listing>>(
 final groupsProvider = StreamProvider<List<Group>>(
   (ref) => ref.watch(listingRepositoryProvider).watchGroups(),
 );
+
+/// 全部房源与分组的关联，用于按分组筛选房源列表。
+final listingGroupLinksProvider = StreamProvider<List<ListingGroup>>(
+  (ref) => ref.watch(listingRepositoryProvider).watchListingGroups(),
+);
