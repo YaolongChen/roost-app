@@ -53,6 +53,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$appliancePresets$zh appliancePresets = Translations$appliancePresets$zh._(_root);
 	late final Translations$listingForm$zh listingForm = Translations$listingForm$zh._(_root);
 	late final Translations$listingDetail$zh listingDetail = Translations$listingDetail$zh._(_root);
+	late final Translations$location$zh location = Translations$location$zh._(_root);
 	late final Translations$listingDelete$zh listingDelete = Translations$listingDelete$zh._(_root);
 	late final Translations$enums$zh enums = Translations$enums$zh._(_root);
 }
@@ -241,6 +242,21 @@ class Translations$fields$zh {
 
 	/// zh: '名称'
 	String get name => '名称';
+
+	/// zh: '地址'
+	String get address => '地址';
+
+	/// zh: '经度'
+	String get longitude => '经度';
+
+	/// zh: '纬度'
+	String get latitude => '纬度';
+
+	/// zh: '到最近门址的距离'
+	String get nearestDoorDistanceMeters => '到最近门址的距离';
+
+	/// zh: '完整地址原文'
+	String get fullAddressText => '完整地址原文';
 
 	/// zh: '所属分组'
 	String get groups => '所属分组';
@@ -493,6 +509,9 @@ class Translations$units$zh {
 
 	/// zh: 'dB'
 	String get decibel => 'dB';
+
+	/// zh: '米'
+	String get meter => '米';
 }
 
 // Path: appliancePresets
@@ -643,6 +662,63 @@ class Translations$listingDetail$zh {
 
 	/// zh: '未命名固定费用'
 	String get unnamedExtraFee => '未命名固定费用';
+}
+
+// Path: location
+class Translations$location$zh {
+	Translations$location$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '未定位'
+	String get notLocated => '未定位';
+
+	/// zh: '获取位置'
+	String get getLocation => '获取位置';
+
+	/// zh: '重新定位'
+	String get relocate => '重新定位';
+
+	/// zh: '重试回填地址'
+	String get retryGeocode => '重试回填地址';
+
+	/// zh: '未取得地址'
+	String get addressMissing => '未取得地址';
+
+	/// zh: '正在定位…'
+	String get locating => '正在定位…';
+
+	/// zh: '正在获取地址…'
+	String get geocoding => '正在获取地址…';
+
+	/// zh: '定位权限被拒绝或未开启精准定位，请到系统设置开启'
+	String get permissionHint => '定位权限被拒绝或未开启精准定位，请到系统设置开启';
+
+	/// zh: '定位不可用或超时，请稍后重试'
+	String get unavailableHint => '定位不可用或超时，请稍后重试';
+
+	/// zh: '地址回填失败，请稍后重试'
+	String get geocodeFailedHint => '地址回填失败，请稍后重试';
+
+	/// zh: '未配置天地图 Key，地址回填不可用'
+	String get keyMissingHint => '未配置天地图 Key，地址回填不可用';
+
+	/// zh: '地址可能不准'
+	String get addressMayBeInaccurate => '地址可能不准';
+
+	/// zh: '重新定位'
+	String get relocateTitle => '重新定位';
+
+	/// zh: '重新定位会用当前位置覆盖已保存的坐标和地址，确定继续吗？'
+	String get relocateMessage => '重新定位会用当前位置覆盖已保存的坐标和地址，确定继续吗？';
+
+	/// zh: '取消'
+	String get cancel => '取消';
+
+	/// zh: '确定'
+	String get confirm => '确定';
 }
 
 // Path: listingDelete
@@ -1019,6 +1095,11 @@ extension on Translations {
 			'sections.inspection' => '室内配置与现场验房',
 			'sections.media' => '多媒体与主观决策',
 			'fields.name' => '名称',
+			'fields.address' => '地址',
+			'fields.longitude' => '经度',
+			'fields.latitude' => '纬度',
+			'fields.nearestDoorDistanceMeters' => '到最近门址的距离',
+			'fields.fullAddressText' => '完整地址原文',
 			'fields.groups' => '所属分组',
 			'fields.rentalType' => '出租类型',
 			'fields.landlordType' => '房东类型',
@@ -1100,6 +1181,7 @@ extension on Translations {
 			'units.floor' => '层',
 			'units.lux' => 'lux',
 			'units.decibel' => 'dB',
+			'units.meter' => '米',
 			'appliancePresets.airConditioner' => '空调',
 			'appliancePresets.fridge' => '冰箱',
 			'appliancePresets.washingMachine' => '洗衣机',
@@ -1141,6 +1223,22 @@ extension on Translations {
 			'listingDetail.missingPrefix' => '缺',
 			'listingDetail.utilitiesNotIncluded' => '未含水电',
 			'listingDetail.unnamedExtraFee' => '未命名固定费用',
+			'location.notLocated' => '未定位',
+			'location.getLocation' => '获取位置',
+			'location.relocate' => '重新定位',
+			'location.retryGeocode' => '重试回填地址',
+			'location.addressMissing' => '未取得地址',
+			'location.locating' => '正在定位…',
+			'location.geocoding' => '正在获取地址…',
+			'location.permissionHint' => '定位权限被拒绝或未开启精准定位，请到系统设置开启',
+			'location.unavailableHint' => '定位不可用或超时，请稍后重试',
+			'location.geocodeFailedHint' => '地址回填失败，请稍后重试',
+			'location.keyMissingHint' => '未配置天地图 Key，地址回填不可用',
+			'location.addressMayBeInaccurate' => '地址可能不准',
+			'location.relocateTitle' => '重新定位',
+			'location.relocateMessage' => '重新定位会用当前位置覆盖已保存的坐标和地址，确定继续吗？',
+			'location.cancel' => '取消',
+			'location.confirm' => '确定',
 			'listingDelete.action' => '删除',
 			'listingDelete.title' => '删除房源',
 			'listingDelete.message' => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。',

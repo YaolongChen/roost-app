@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/app.dart';
 import 'package:roost/data/database/app_database.dart';
+import 'package:roost/data/location/location_service.dart';
 import 'package:roost/data/media/media_file_store.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/i18n/strings.g.dart';
@@ -33,10 +35,18 @@ class RoostTestApp {
 /// [createGroupForTest] 是它的薄包装）：同一个 [WidgetTester.runAsync] 里连续写两次库，
 /// 会卡在第二次写库。
 ///
+/// 需要用到定位或天地图回填的用例，通过 [locationService]、[httpClient] 与
+/// [tiandituKey] 把两个平台边缘换成假实现；不传时用应用默认实现。
+///
 /// 中文界面下 `tester.pageBack()` 找不到返回按钮：它先按英文 tooltip `Back` 找，
 /// 找不到再找 Cupertino 的返回按钮，而中文的返回按钮 tooltip 是「返回」；点返回用
 /// `find.byTooltip('返回')`。
-Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
+Future<RoostTestApp> pumpRoostApp(
+  WidgetTester tester, {
+  LocationService? locationService,
+  http.Client? httpClient,
+  String? tiandituKey,
+}) async {
   final database = AppDatabase(NativeDatabase.memory());
   final mediaDirectory = (await tester.runAsync(
     () => Directory.systemTemp.createTemp('roost_media'),
@@ -56,6 +66,12 @@ Future<RoostTestApp> pumpRoostApp(WidgetTester tester) async {
         mediaFileStoreProvider.overrideWithValue(
           MediaFileStore(() async => mediaDirectory),
         ),
+        if (locationService != null)
+          locationServiceProvider.overrideWithValue(locationService),
+        if (httpClient != null)
+          tiandituHttpClientProvider.overrideWithValue(httpClient),
+        if (tiandituKey != null)
+          tiandituKeyProvider.overrideWithValue(tiandituKey),
       ],
       child: TranslationProvider(child: const RoostApp()),
     ),
