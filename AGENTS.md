@@ -1,3 +1,10 @@
+## 技术栈
+- Flutter SDK: 3.50.3 | Dart SDK: 3.14.3+
+- State Management: `flutter_riverpod`
+- JSON Serialization: `json_serializable`
+- Local Store: `drift`, `shared_preferences`
+- Localization / Internationalization (i18n): `slang`
+
 ## Agent skills
 
 ### Issue tracker
