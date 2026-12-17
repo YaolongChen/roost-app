@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
@@ -60,6 +61,15 @@ class MediaFileStore {
       throw ArgumentError.value(relativePath, 'relativePath', '媒体文件只能放在基准目录里');
     }
     return File(path);
+  }
+
+  /// 读出相对路径对应文件的字节。
+  ///
+  /// 同步读完并立刻关掉文件句柄：异步读还挂着时文件会被锁住（Windows 上尤其明显），
+  /// 删除媒体时可能删不掉。媒体文件都在本地沙盒里，读的也是预览或查看页要用的图。
+  Future<Uint8List> readBytes(String relativePath) async {
+    final file = await resolveFile(relativePath);
+    return file.readAsBytesSync();
   }
 
   /// 删掉这些相对路径对应的文件；文件已经不在的当作删掉了。

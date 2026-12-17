@@ -232,4 +232,7 @@ class MediaDraft {
   String? thumbnailRelativePath;
   bool isCover;
   List<SpaceTag>? spaceTags;
+
+  /// 这条媒体在沙盒里的全部文件相对路径：原文件加上缩略图（如果有）。
+  List<String> get fileRelativePaths => [relativePath, ?thumbnailRelativePath];
 }

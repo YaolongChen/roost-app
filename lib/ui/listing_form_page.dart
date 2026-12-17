@@ -213,12 +213,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
 
   /// 删掉这些媒体在沙盒里的文件（含缩略图）；失败不提示，下次还有机会清理。
   Future<void> _deleteMediaFiles(Iterable<MediaDraft> media) async {
-    final paths = [
-      for (final item in media) ...[
-        item.relativePath,
-        if (item.thumbnailRelativePath != null) item.thumbnailRelativePath!,
-      ],
-    ];
+    final paths = [for (final item in media) ...item.fileRelativePaths];
     if (paths.isEmpty) {
       return;
     }

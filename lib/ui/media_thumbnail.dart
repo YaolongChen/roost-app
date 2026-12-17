@@ -12,15 +12,9 @@ import 'package:roost/providers.dart';
 /// 先把文件读成字节再解码，不长期占着文件，删除媒体时不会因为预览而删不掉
 /// （Windows 上内存映射会锁住文件）。文件读不出来或没有缩略图时显示占位图标。
 class MediaThumbnail extends ConsumerStatefulWidget {
-  const MediaThumbnail({
-    super.key,
-    required this.media,
-    this.fit = BoxFit.cover,
-    this.semanticLabel,
-  });
+  const MediaThumbnail({super.key, required this.media, this.semanticLabel});
 
   final MediaDraft media;
-  final BoxFit fit;
   final String? semanticLabel;
 
   @override
@@ -53,15 +47,9 @@ class _MediaThumbnailState extends ConsumerState<MediaThumbnail> {
 
   void _resolve() {
     final path = _pathOf(widget.media);
-    _bytesFuture = path == null ? null : _readBytes(path);
-  }
-
-  Future<Uint8List> _readBytes(String relativePath) async {
-    final file = await ref
-        .read(mediaFileStoreProvider)
-        .resolveFile(relativePath);
-    // 同步读完文件，句柄立刻关掉；不用异步读，避免预览还在读时文件被删掉而锁住。
-    return file.readAsBytesSync();
+    _bytesFuture = path == null
+        ? null
+        : ref.read(mediaFileStoreProvider).readBytes(path);
   }
 
   @override
@@ -83,7 +71,7 @@ class _MediaThumbnailState extends ConsumerState<MediaThumbnail> {
         }
         return Image.memory(
           bytes,
-          fit: widget.fit,
+          fit: BoxFit.cover,
           semanticLabel: widget.semanticLabel,
           errorBuilder: (context, error, stackTrace) => placeholder,
         );

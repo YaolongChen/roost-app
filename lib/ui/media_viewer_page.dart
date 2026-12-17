@@ -36,7 +36,7 @@ class _ImageViewer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final failed = Center(child: Text(context.t.media.photoViewFailed));
     return FutureBuilder<Uint8List>(
-      future: _readBytes(ref),
+      future: ref.watch(mediaFileStoreProvider).readBytes(media.relativePath),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return failed;
@@ -57,13 +57,6 @@ class _ImageViewer extends ConsumerWidget {
         );
       },
     );
-  }
-
-  Future<Uint8List> _readBytes(WidgetRef ref) async {
-    final file = await ref
-        .watch(mediaFileStoreProvider)
-        .resolveFile(media.relativePath);
-    return file.readAsBytesSync();
   }
 }
 
