@@ -730,4 +730,96 @@ void main() {
 
     expect(await db.select(db.mediaItems).get(), isEmpty);
   });
+
+  test('视频不能当封面', () async {
+    expect(
+      () => repository.saveListing(
+        ListingDraft(
+          name: '视频当封面',
+          media: [
+            MediaDraft(
+              kind: MediaKind.video,
+              relativePath: 'media/tour.mp4',
+              isCover: true,
+            ),
+          ],
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(await db.select(db.listings).get(), isEmpty);
+  });
+
+  test('删除一条媒体只清掉它的记录并返回它的文件路径，别的媒体和房源不受影响', () async {
+    final otherId = await repository.saveListing(
+      ListingDraft(
+        name: '别的房源',
+        media: [
+          MediaDraft(kind: MediaKind.photo, relativePath: 'media/other.jpg'),
+        ],
+      ),
+    );
+    final id = await repository.saveListing(
+      ListingDraft(
+        name: '有媒体的房源',
+        media: [
+          MediaDraft(
+            kind: MediaKind.photo,
+            relativePath: 'media/a.jpg',
+            isCover: true,
+            spaceTags: [SpaceTag.livingRoom],
+          ),
+          MediaDraft(
+            kind: MediaKind.video,
+            relativePath: 'media/b.mp4',
+            thumbnailRelativePath: 'media/b_thumb.jpg',
+          ),
+        ],
+      ),
+    );
+    final detail = (await repository.getListing(id))!;
+    final photo = detail.media.firstWhere((m) => m.kind == MediaKind.photo);
+    final video = detail.media.firstWhere((m) => m.kind == MediaKind.video);
+    final updatedBefore = detail.listing.updatedAt;
+
+    final photoPaths = await repository.deleteMediaItem(id, photo.id);
+
+    expect(photoPaths, ['media/a.jpg']);
+    final afterPhoto = (await repository.getListing(id))!;
+    expect(afterPhoto.media.map((m) => m.id), [video.id]);
+    expect(afterPhoto.media.single.isCover, isFalse);
+    expect(afterPhoto.listing.updatedAt.isBefore(updatedBefore), isFalse);
+
+    final videoPaths = await repository.deleteMediaItem(id, video.id);
+
+    expect(videoPaths, ['media/b.mp4', 'media/b_thumb.jpg']);
+    expect((await repository.getListing(id))!.media, isEmpty);
+    expect(
+      (await repository.getListing(otherId))!.media.single.relativePath,
+      'media/other.jpg',
+    );
+  });
+
+  test('删除不属于这条房源或不存在的媒体时什么都不做', () async {
+    final id = await repository.saveListing(
+      ListingDraft(
+        name: '有媒体的房源',
+        media: [MediaDraft(kind: MediaKind.photo, relativePath: 'media/a.jpg')],
+      ),
+    );
+    final otherId = await repository.saveListing(
+      ListingDraft(
+        name: '别的房源',
+        media: [
+          MediaDraft(kind: MediaKind.photo, relativePath: 'media/other.jpg'),
+        ],
+      ),
+    );
+    final otherMedia = (await repository.getListing(otherId))!.media.single;
+
+    expect(await repository.deleteMediaItem(id, otherMedia.id), isEmpty);
+    expect(await repository.deleteMediaItem(id, 999999), isEmpty);
+    expect((await repository.getListing(id))!.media, hasLength(1));
+    expect((await repository.getListing(otherId))!.media, hasLength(1));
+  });
 }

@@ -9,6 +9,8 @@ import 'package:roost/app.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/data/location/location_service.dart';
 import 'package:roost/data/media/media_file_store.dart';
+import 'package:roost/data/media/media_source.dart';
+import 'package:roost/data/media/video_thumbnailer.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
@@ -37,6 +39,8 @@ class RoostTestApp {
 ///
 /// 需要用到定位或天地图回填的用例，通过 [locationService]、[httpClient] 与
 /// [tiandituKey] 把两个平台边缘换成假实现；不传时用应用默认实现。
+/// 需要导入媒体的用例，通过 [mediaSource] 与 [videoThumbnailer] 把相机/相册
+/// 和视频缩略图这两个平台边缘换成假实现。
 ///
 /// 中文界面下 `tester.pageBack()` 找不到返回按钮：它先按英文 tooltip `Back` 找，
 /// 找不到再找 Cupertino 的返回按钮，而中文的返回按钮 tooltip 是「返回」；点返回用
@@ -46,6 +50,8 @@ Future<RoostTestApp> pumpRoostApp(
   LocationService? locationService,
   http.Client? httpClient,
   String? tiandituKey,
+  MediaSource? mediaSource,
+  VideoThumbnailer? videoThumbnailer,
 }) async {
   final database = AppDatabase(NativeDatabase.memory());
   final mediaDirectory = (await tester.runAsync(
@@ -72,6 +78,10 @@ Future<RoostTestApp> pumpRoostApp(
           tiandituHttpClientProvider.overrideWithValue(httpClient),
         if (tiandituKey != null)
           tiandituKeyProvider.overrideWithValue(tiandituKey),
+        if (mediaSource != null)
+          mediaSourceProvider.overrideWithValue(mediaSource),
+        if (videoThumbnailer != null)
+          videoThumbnailerProvider.overrideWithValue(videoThumbnailer),
       ],
       child: TranslationProvider(child: const RoostApp()),
     ),

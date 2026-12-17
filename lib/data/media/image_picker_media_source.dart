@@ -1,0 +1,47 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:roost/data/media/media_source.dart';
+import 'package:roost/domain/listing_enums.dart';
+
+/// 用 image_picker 实现媒体来源：拍摄用相机，相册可以一次选多张。
+class ImagePickerMediaSource implements MediaSource {
+  ImagePickerMediaSource([ImagePicker? picker])
+    : _picker = picker ?? ImagePicker();
+
+  final ImagePicker _picker;
+
+  @override
+  Future<List<PickedMediaFile>> pickPhotos({
+    required MediaOrigin origin,
+  }) async {
+    if (origin == MediaOrigin.camera) {
+      final file = await _picker.pickImage(source: ImageSource.camera);
+      return [
+        if (file != null)
+          PickedMediaFile(path: file.path, kind: MediaKind.photo),
+      ];
+    }
+    final files = await _picker.pickMultiImage();
+    return [
+      for (final file in files)
+        PickedMediaFile(path: file.path, kind: MediaKind.photo),
+    ];
+  }
+
+  @override
+  Future<List<PickedMediaFile>> pickVideos({
+    required MediaOrigin origin,
+  }) async {
+    if (origin == MediaOrigin.camera) {
+      final file = await _picker.pickVideo(source: ImageSource.camera);
+      return [
+        if (file != null)
+          PickedMediaFile(path: file.path, kind: MediaKind.video),
+      ];
+    }
+    final files = await _picker.pickMultiVideo();
+    return [
+      for (final file in files)
+        PickedMediaFile(path: file.path, kind: MediaKind.video),
+    ];
+  }
+}

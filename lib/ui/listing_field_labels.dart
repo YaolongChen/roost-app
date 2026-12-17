@@ -81,6 +81,7 @@ String listingFieldLabel(String key) => switch (key) {
   'waterPressureNote' => t.fields.waterPressureNote,
   'drainageLevel' => t.fields.drainageLevel,
   'drainageNote' => t.fields.drainageNote,
+  'media' => t.fields.media,
   'landlordImpression' => t.fields.landlordImpression,
   'pros' => t.fields.pros,
   'prosItem' => t.fields.prosItem,

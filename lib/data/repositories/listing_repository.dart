@@ -217,6 +217,34 @@ class ListingRepository {
     });
   }
 
+  /// 删除一条媒体记录，返回它的文件相对路径（缩略图也在内），调用方据此清理文件。
+  ///
+  /// 只删属于 [listingId] 的那一条；找不到时什么都不做，返回空列表。
+  Future<List<String>> deleteMediaItem(int listingId, int mediaId) {
+    return _db.transaction(() async {
+      final item =
+          await (_db.select(_db.mediaItems)..where(
+                (table) =>
+                    table.id.equals(mediaId) &
+                    table.listingId.equals(listingId),
+              ))
+              .getSingleOrNull();
+      if (item == null) {
+        return const [];
+      }
+      await (_db.delete(
+        _db.mediaItems,
+      )..where((table) => table.id.equals(mediaId))).go();
+      await (_db.update(_db.listings)
+            ..where((table) => table.id.equals(listingId)))
+          .write(ListingsCompanion(updatedAt: Value(DateTime.now())));
+      return [
+        item.relativePath,
+        if (item.thumbnailRelativePath != null) item.thumbnailRelativePath!,
+      ];
+    });
+  }
+
   /// 新建一个分组；名称唯一，重名时抛 [DuplicateGroupNameException]。
   Future<int> createGroup(String name) async {
     final trimmed = _checkedGroupName(name);
