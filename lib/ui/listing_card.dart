@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/i18n/strings.g.dart';
+import 'package:roost/ui/group_labels.dart';
 import 'package:roost/ui/listing_delete.dart';
 import 'package:roost/ui/listing_detail_page.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
@@ -70,9 +71,7 @@ class ListingCard extends ConsumerWidget {
             ),
             _SummaryItem(
               label: context.t.fields.groups,
-              value: groupNames.isEmpty
-                  ? context.t.listingsPage.ungrouped
-                  : groupNames.join('、'),
+              value: groupNamesLabel(groupNames),
             ),
           ],
         ),

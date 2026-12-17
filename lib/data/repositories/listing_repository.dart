@@ -220,27 +220,19 @@ class ListingRepository {
   /// 新建一个分组；名称唯一，重名时抛 [DuplicateGroupNameException]。
   Future<int> createGroup(String name) async {
     final trimmed = _checkedGroupName(name);
-    return _db.transaction(() async {
-      if (await _groupNameExists(trimmed)) {
-        throw DuplicateGroupNameException(trimmed);
-      }
-      try {
-        return await _db
+    return _db.transaction(
+      () => _writeUniqueGroupName(
+        trimmed,
+        write: () => _db
             .into(_db.groups)
             .insert(
               GroupsCompanion(
                 name: Value(trimmed),
                 createdAt: Value(DateTime.now()),
               ),
-            );
-      } catch (_) {
-        // 数据库的唯一约束是最后一道防线；撞上时仍按重名报出去。
-        if (await _groupNameExists(trimmed)) {
-          throw DuplicateGroupNameException(trimmed);
-        }
-        rethrow;
-      }
-    });
+            ),
+      ),
+    );
   }
 
   /// 重命名一个分组；改成别的已存在的名称时抛 [DuplicateGroupNameException]。
@@ -256,18 +248,13 @@ class ListingRepository {
       if (group.name == trimmed) {
         return;
       }
-      if (await _groupNameExists(trimmed, exceptId: id)) {
-        throw DuplicateGroupNameException(trimmed);
-      }
-      try {
-        await (_db.update(_db.groups)..where((table) => table.id.equals(id)))
-            .write(GroupsCompanion(name: Value(trimmed)));
-      } catch (_) {
-        if (await _groupNameExists(trimmed, exceptId: id)) {
-          throw DuplicateGroupNameException(trimmed);
-        }
-        rethrow;
-      }
+      await _writeUniqueGroupName(
+        trimmed,
+        exceptId: id,
+        write: () =>
+            (_db.update(_db.groups)..where((table) => table.id.equals(id)))
+                .write(GroupsCompanion(name: Value(trimmed))),
+      );
     });
   }
 
@@ -299,6 +286,25 @@ class ListingRepository {
       query.where((table) => table.id.equals(exceptId).not());
     }
     return (await query.get()).isNotEmpty;
+  }
+
+  /// 名称没被别的分组占用时执行写入；数据库唯一约束是最后一道防线。
+  Future<T> _writeUniqueGroupName<T>(
+    String name, {
+    int? exceptId,
+    required Future<T> Function() write,
+  }) async {
+    if (await _groupNameExists(name, exceptId: exceptId)) {
+      throw DuplicateGroupNameException(name);
+    }
+    try {
+      return await write();
+    } catch (_) {
+      if (await _groupNameExists(name, exceptId: exceptId)) {
+        throw DuplicateGroupNameException(name);
+      }
+      rethrow;
+    }
   }
 
   /// 全部分组，按名称排序。

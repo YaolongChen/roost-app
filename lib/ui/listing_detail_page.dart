@@ -6,6 +6,7 @@ import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
+import 'package:roost/ui/group_labels.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_field_labels.dart';
 import 'package:roost/ui/listing_form_page.dart';
@@ -109,10 +110,9 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
                 padding: const EdgeInsets.all(12),
                 child: _DetailRow(
                   label: context.t.fields.groups,
-                  value: detail.groups.isEmpty
-                      ? context.t.listingsPage.ungrouped
-                      : [for (final group in detail.groups) group.name]
-                            .join('、'),
+                  value: groupNamesLabel([
+                    for (final group in detail.groups) group.name,
+                  ]),
                 ),
               ),
             ),

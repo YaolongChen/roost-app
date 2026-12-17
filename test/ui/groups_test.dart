@@ -311,4 +311,31 @@ void main() {
     expect(find.text('海淀的房子'), findsOneWidget);
     expect(find.text('朝阳的房子'), findsOneWidget);
   });
+
+  testWidgets('分组很多、名称很长时筛选栏可以横向滚动，不挤掉房源列表', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final app = await pumpRoostApp(tester);
+    final repository = ListingRepository(app.database);
+    for (var i = 1; i <= 12; i++) {
+      await createGroupForTest(tester, repository, '第$i个非常长的分组名称');
+    }
+    await saveListingForTest(tester, repository, ListingDraft(name: '阳光里两居'));
+    await tester.pumpAndSettle();
+
+    // 筛选栏不会把列表挤出屏幕。
+    expect(find.text('阳光里两居'), findsOneWidget);
+
+    // 滚到横向最右边的分组也能点到，筛选生效。
+    final lastChip = find.widgetWithText(FilterChip, '第12个非常长的分组名称');
+    await tester.ensureVisible(lastChip);
+    await tester.pumpAndSettle();
+    await tester.tap(lastChip);
+    await tester.pumpAndSettle();
+    expect(find.text('阳光里两居'), findsNothing);
+    expect(find.text('没有符合条件的房源'), findsOneWidget);
+  });
 }

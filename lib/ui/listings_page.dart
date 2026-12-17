@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/database/app_database.dart';
+import 'package:roost/domain/listing_group_filter.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/group_list_tab.dart';
@@ -40,8 +41,7 @@ class ListingListTab extends ConsumerStatefulWidget {
 }
 
 class _ListingListTabState extends ConsumerState<ListingListTab> {
-  final Set<int> _selectedGroupIds = {};
-  bool _selectedUngrouped = false;
+  ListingGroupFilter _filter = const ListingGroupFilter();
 
   @override
   Widget build(BuildContext context) {
@@ -90,15 +90,10 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
           .add(link.groupId);
     }
     final knownGroupIds = {for (final group in groups) group.id};
-    final selectedGroupIds = _selectedGroupIds.intersection(knownGroupIds);
-    final filterActive = selectedGroupIds.isNotEmpty || _selectedUngrouped;
+    final filter = _filter.retainingGroups(knownGroupIds);
     final filteredListings = [
       for (final listing in listings)
-        if (!filterActive ||
-            _matchesGroupFilter(
-              groupIdsByListing[listing.id] ?? const <int>{},
-              selectedGroupIds,
-            ))
+        if (filter.matches(groupIdsByListing[listing.id] ?? const <int>{}))
           listing,
     ];
 
@@ -107,17 +102,8 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
         if (groups.isNotEmpty || listings.isNotEmpty)
           _GroupFilterBar(
             groups: groups,
-            selectedGroupIds: selectedGroupIds,
-            ungroupedSelected: _selectedUngrouped,
-            onGroupToggled: (id, selected) => setState(() {
-              if (selected) {
-                _selectedGroupIds.add(id);
-              } else {
-                _selectedGroupIds.remove(id);
-              }
-            }),
-            onUngroupedToggled: (selected) =>
-                setState(() => _selectedUngrouped = selected),
+            filter: filter,
+            onChanged: (next) => setState(() => _filter = next),
           ),
         Expanded(
           child: filteredListings.isEmpty
@@ -149,55 +135,41 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
       ],
     );
   }
-
-  /// 选中的分组之间是「任一满足」；「未分组」可与分组一起选。
-  bool _matchesGroupFilter(Set<int> listingGroupIds, Set<int> selectedIds) {
-    if (_selectedUngrouped && listingGroupIds.isEmpty) {
-      return true;
-    }
-    return listingGroupIds.any(selectedIds.contains);
-  }
 }
 
 /// 房源列表顶部的分组筛选：分组可多选，另有「未分组」。
 class _GroupFilterBar extends StatelessWidget {
   const _GroupFilterBar({
     required this.groups,
-    required this.selectedGroupIds,
-    required this.ungroupedSelected,
-    required this.onGroupToggled,
-    required this.onUngroupedToggled,
+    required this.filter,
+    required this.onChanged,
   });
 
   final List<Group> groups;
-  final Set<int> selectedGroupIds;
-  final bool ungroupedSelected;
-  final void Function(int groupId, bool selected) onGroupToggled;
-  final ValueChanged<bool> onUngroupedToggled;
+  final ListingGroupFilter filter;
+  final ValueChanged<ListingGroupFilter> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final group in groups)
-              FilterChip(
-                label: Text(group.name),
-                selected: selectedGroupIds.contains(group.id),
-                onSelected: (selected) => onGroupToggled(group.id, selected),
-              ),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final group in groups)
             FilterChip(
-              label: Text(context.t.listingsPage.ungrouped),
-              selected: ungroupedSelected,
-              onSelected: onUngroupedToggled,
+              label: Text(group.name),
+              selected: filter.groupIds.contains(group.id),
+              onSelected: (selected) =>
+                  onChanged(filter.toggleGroup(group.id, selected)),
             ),
-          ],
-        ),
+          FilterChip(
+            label: Text(context.t.listingsPage.ungrouped),
+            selected: filter.includeUngrouped,
+            onSelected: (selected) => onChanged(filter.setUngrouped(selected)),
+          ),
+        ],
       ),
     );
   }
