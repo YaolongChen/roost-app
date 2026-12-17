@@ -13,6 +13,9 @@ import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_field_labels.dart';
 import 'package:roost/ui/listing_value_format.dart';
 
+/// 定位区块当前正在处理的事情。
+enum _LocationActivity { idle, locating, geocoding }
+
 /// 房源录入表单：单页长表单，五个分区各自折叠，只有名称必填。
 ///
 /// 传入 [initialDraft] 时编辑已有房源；否则新建。
@@ -85,14 +88,11 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   final List<TextEditingController> _retiredConControllers = [];
   bool _saving = false;
 
-  /// 正在向系统定位要位置。
-  bool _locating = false;
+  /// 定位区块当前在做什么：空闲、正在定位，或正在用已存的坐标回填地址。
+  _LocationActivity _locationActivity = _LocationActivity.idle;
 
-  /// 正在用已存的坐标做逆地理编码。
-  bool _geocoding = false;
-
-  /// 最近一次定位尝试的失败结果；成功或开始新的定位后清空。
-  LocationResult? _locationFailure;
+  /// 最近一次定位尝试的失败类别；成功或开始新的定位后清空。
+  LocationFailureKind? _locationFailure;
 
   /// 最近一次逆地理编码是否失败（未配置 Key 的情况由 Key 是否配置单独判断）。
   bool _geocodeFailed = false;
@@ -198,7 +198,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         ),
         actions: [
           TextButton(
-            onPressed: _saving || _locating || _geocoding ? null : _save,
+            onPressed: _saving || _locationActivity != _LocationActivity.idle
+                ? null
+                : _save,
             child: Text(context.t.listingForm.save),
           ),
         ],
@@ -339,30 +341,29 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
 
   Widget _buildLocationEditor(BuildContext context) {
     final theme = Theme.of(context);
-    final hasCoordinates = _draft.longitude != null && _draft.latitude != null;
+    final locationStatus = listingLocationStatus(_draft);
+    final hasCoordinates = locationStatus != ListingLocationStatus.notLocated;
     final address = _draft.address?.trim() ?? '';
-    final hasAddress = address.isNotEmpty;
+    final hasAddress = locationStatus == ListingLocationStatus.located;
     final geocoderConfigured = ref.watch(reverseGeocoderProvider).isConfigured;
-    final busy = _locating || _geocoding;
+    final busy = _locationActivity != _LocationActivity.idle;
 
-    final statusText = !hasCoordinates
-        ? context.t.location.notLocated
-        : hasAddress
-        ? address
-        : context.t.location.addressMissing;
+    final statusText = switch (locationStatus) {
+      ListingLocationStatus.notLocated => context.t.location.notLocated,
+      ListingLocationStatus.addressMissing => context.t.location.addressMissing,
+      ListingLocationStatus.located => address,
+    };
 
     final hints = <String>[];
-    final failure = _locationFailure;
-    if (_locating) {
+    if (_locationActivity == _LocationActivity.locating) {
       hints.add(context.t.location.locating);
-    } else if (_geocoding) {
+    } else if (_locationActivity == _LocationActivity.geocoding) {
       hints.add(context.t.location.geocoding);
-    } else if (failure is LocationPermissionDenied ||
-        failure is LocationNotPrecise) {
+    } else if (_locationFailure == LocationFailureKind.permission) {
       hints.add(context.t.location.permissionHint);
-    } else if (failure is LocationUnavailable || failure is LocationTimedOut) {
+    } else if (_locationFailure == LocationFailureKind.unavailable) {
       hints.add(context.t.location.unavailableHint);
-    } else if (hasCoordinates && !hasAddress) {
+    } else if (locationStatus == ListingLocationStatus.addressMissing) {
       if (!geocoderConfigured) {
         hints.add(context.t.location.keyMissingHint);
       } else if (_geocodeFailed) {
@@ -1250,9 +1251,18 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     return confirmed == true;
   }
 
+  /// 清空经纬度与全部地址信息，回到未定位。
+  void _clearLocation() {
+    _draft.longitude = null;
+    _draft.latitude = null;
+    _draft.address = null;
+    _draft.fullAddressText = null;
+    _draft.nearestDoorDistanceMeters = null;
+  }
+
   /// 点「获取位置」或「重新定位」：已有坐标时先确认，确认后才取新位置。
   Future<void> _locate() async {
-    if (_locating || _geocoding) {
+    if (_locationActivity != _LocationActivity.idle) {
       return;
     }
     if (_hasCoordinates) {
@@ -1262,7 +1272,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       }
     }
     setState(() {
-      _locating = true;
+      _locationActivity = _LocationActivity.locating;
       _locationFailure = null;
       _geocodeFailed = false;
     });
@@ -1274,13 +1284,10 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     switch (result) {
       case LocationFix(:final latitude, :final longitude):
         setState(() {
-          _locating = false;
           // 新坐标先存下，旧地址和旧距离立即作废，等逆地理编码回填。
+          _clearLocation();
           _draft.longitude = longitude;
           _draft.latitude = latitude;
-          _draft.address = null;
-          _draft.fullAddressText = null;
-          _draft.nearestDoorDistanceMeters = null;
         });
         await _geocodeWithStoredCoordinates();
       case LocationPermissionDenied():
@@ -1288,15 +1295,18 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       case LocationUnavailable():
       case LocationTimedOut():
         setState(() {
-          _locating = false;
-          _locationFailure = result;
+          _locationActivity = _LocationActivity.idle;
+          _locationFailure = result.failureKind;
+          _geocodeFailed = false;
+          // spec/ADR：定位失败、未授权或只给了大致位置时，经纬度与地址都为空。
+          _clearLocation();
         });
     }
   }
 
   /// 用已存的坐标重试回填地址，不重新定位。
   Future<void> _retryGeocode() async {
-    if (_locating || _geocoding || !_hasCoordinates) {
+    if (_locationActivity != _LocationActivity.idle || !_hasCoordinates) {
       return;
     }
     await _geocodeWithStoredCoordinates();
@@ -1309,7 +1319,8 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       return;
     }
     setState(() {
-      _geocoding = true;
+      _locationActivity = _LocationActivity.geocoding;
+      _locationFailure = null;
       _geocodeFailed = false;
     });
 
@@ -1320,7 +1331,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       return;
     }
     if (_draft.longitude != longitude || _draft.latitude != latitude) {
-      setState(() => _geocoding = false);
+      setState(() => _locationActivity = _LocationActivity.idle);
       return;
     }
     switch (result) {
@@ -1330,16 +1341,16 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         :final nearestDoorDistanceMeters,
       ):
         setState(() {
-          _geocoding = false;
+          _locationActivity = _LocationActivity.idle;
           _draft.address = address;
           _draft.fullAddressText = fullAddressText;
           _draft.nearestDoorDistanceMeters = nearestDoorDistanceMeters;
         });
       case ReverseGeocoderNotConfigured():
-        setState(() => _geocoding = false);
+        setState(() => _locationActivity = _LocationActivity.idle);
       case ReverseGeocodeFailed():
         setState(() {
-          _geocoding = false;
+          _locationActivity = _LocationActivity.idle;
           _geocodeFailed = true;
         });
     }

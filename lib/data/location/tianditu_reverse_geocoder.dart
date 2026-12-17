@@ -62,8 +62,7 @@ class TiandituReverseGeocoder implements ReverseGeocoder {
   }
 
   ReverseGeocodeResult _addressFromResponse(TiandituGeocodeResponse response) {
-    final status = response.status?.trim();
-    if (status != null && status != '0') {
+    if (response.status?.trim() != '0') {
       return const ReverseGeocodeFailed();
     }
     final result = response.result;

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/location/location_service.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 
@@ -60,8 +59,23 @@ void main() {
     await tester.tap(find.text('新建房源'));
     await tester.pumpAndSettle();
 
-    // 地址没有可编辑输入框，初始未定位。
-    expect(find.widgetWithText(TextFormField, '地址'), findsNothing);
+    // 名称这类普通字段在语义树里是可编辑的文本框；地址没有这样的输入框。
+    expect(
+      find.semantics.byPredicate(
+        (node) =>
+            node.label.contains('名称') &&
+            node.getSemanticsData().flagsCollection.isTextField,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.semantics.byPredicate(
+        (node) =>
+            node.label.contains('地址') &&
+            node.getSemanticsData().flagsCollection.isTextField,
+      ),
+      findsNothing,
+    );
     expect(find.text('未定位'), findsOneWidget);
 
     await tester.tap(find.text('获取位置'));
@@ -308,7 +322,7 @@ void main() {
     expect(find.text('23 米'), findsOneWidget);
   });
 
-  testWidgets('已有坐标时重新定位先确认，取消不覆盖，确认后才覆盖', (tester) async {
+  testWidgets('已有坐标时重新定位先确认，取消不覆盖，确认成功后覆盖，失败回到未定位', (tester) async {
     final location = FakeLocationService(
       const LocationFix(latitude: 31.2304, longitude: 121.4737),
     );
@@ -363,7 +377,7 @@ void main() {
     expect(requests, isEmpty);
     expect(find.text('北京市海淀区旧地址1号'), findsOneWidget);
 
-    // 重新定位失败时保留旧地址，并提示去系统设置。
+    // 重新定位失败：按 spec/ADR 经纬度与地址都为空，显示未定位并提示去系统设置。
     location.result = const LocationPermissionDenied();
     await tester.tap(find.text('重新定位'));
     await tester.pumpAndSettle();
@@ -371,13 +385,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(location.calls, 1);
     expect(requests, isEmpty);
-    expect(find.text('北京市海淀区旧地址1号'), findsOneWidget);
+    expect(find.text('北京市海淀区旧地址1号'), findsNothing);
+    expect(find.text('未定位'), findsOneWidget);
     expect(find.text('定位权限被拒绝或未开启精准定位，请到系统设置开启'), findsOneWidget);
+    expect(find.text('重试回填地址'), findsNothing);
+    expect(find.text('重新定位'), findsNothing);
 
     location.result = const LocationFix(latitude: 31.2304, longitude: 121.4737);
-    await tester.tap(find.text('重新定位'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.text('获取位置'));
     await tester.pumpAndSettle();
 
     expect(location.calls, 2);
@@ -564,4 +579,49 @@ void main() {
     expect(find.text('北京市东城区东华门街道7号北京邮政速递局前门东大街'), findsOneWidget);
     expect(find.text('9 米'), findsOneWidget);
   });
+
+  final geocodeFailureResponses =
+      <String, Future<http.Response> Function(http.Request)>{
+        '网络异常': (request) async =>
+            throw http.ClientException('network down', request.url),
+        'Key 无效（status 非 0）': (request) async =>
+            jsonResponse({'msg': '非法Key', 'status': '1'}),
+        '响应缺少 status': (request) async =>
+            jsonResponse({'result': tiandituSuccess()['result'], 'msg': 'ok'}),
+        '响应不是 JSON': (request) async => http.Response('not-json', 200),
+        '没有可用地址': (request) async => jsonResponse({
+          'result': {
+            'formatted_address': '',
+            'addressComponent': {'city': '', 'address': ''},
+          },
+          'msg': 'ok',
+          'status': '0',
+        }),
+      };
+
+  for (final entry in geocodeFailureResponses.entries) {
+    testWidgets('回填失败（${entry.key}）时保留坐标、地址为空并显示未取得地址', (tester) async {
+      final location = FakeLocationService(
+        const LocationFix(latitude: 39.9839, longitude: 116.3168),
+      );
+      final client = MockClient(entry.value);
+      await pumpRoostApp(
+        tester,
+        locationService: location,
+        httpClient: client,
+        tiandituKey: 'test-tianditu-key',
+      );
+
+      await tester.tap(find.text('新建房源'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('获取位置'));
+      await tester.pumpAndSettle();
+
+      expect(location.calls, 1);
+      expect(find.text('未取得地址'), findsOneWidget);
+      expect(find.textContaining('116.3168'), findsOneWidget);
+      expect(find.textContaining('39.9839'), findsOneWidget);
+      expect(find.text('地址回填失败，请稍后重试'), findsOneWidget);
+    });
+  }
 }

@@ -353,15 +353,16 @@ class _LocationValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final longitude = draft.longitude;
-    final latitude = draft.latitude;
-    if (longitude == null || latitude == null) {
+    final status = listingLocationStatus(draft);
+    if (status == ListingLocationStatus.notLocated) {
       return _DetailRow(
         label: listingFieldLabel('address'),
         value: context.t.location.notLocated,
       );
     }
 
+    final longitude = draft.longitude!;
+    final latitude = draft.latitude!;
     final address = draft.address?.trim() ?? '';
     final fullAddressText = draft.fullAddressText?.trim() ?? '';
     final distance = draft.nearestDoorDistanceMeters;
@@ -371,7 +372,9 @@ class _LocationValue extends StatelessWidget {
       children: [
         _DetailRow(
           label: listingFieldLabel('address'),
-          value: address.isEmpty ? context.t.location.addressMissing : address,
+          value: status == ListingLocationStatus.addressMissing
+              ? context.t.location.addressMissing
+              : address,
         ),
         _DetailRow(
           label: listingFieldLabel('longitude'),
