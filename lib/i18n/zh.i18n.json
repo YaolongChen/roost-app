@@ -232,6 +232,27 @@
     "play": "播放",
     "pause": "暂停"
   },
+  "floorPlan": {
+    "title": "手绘户型草图",
+    "drawSketch": "手绘草图",
+    "takeSketch": "拍摄草图",
+    "importSketches": "从相册导入草图",
+    "pen": "画笔",
+    "eraser": "橡皮",
+    "undo": "撤销",
+    "redo": "重做",
+    "insertText": "插入尺寸文字",
+    "textLabel": "尺寸文字",
+    "textHint": "例如 3.6m",
+    "textRequired": "请填写尺寸文字",
+    "placeHint": "点一下画布放置文字",
+    "canvasLabel": "户型草图画布",
+    "save": "保存",
+    "saving": "正在保存…",
+    "saveFailed": "保存失败，请重试",
+    "cancel": "取消",
+    "confirm": "确定"
+  },
   "listingDelete": {
     "action": "删除",
     "title": "删除房源",

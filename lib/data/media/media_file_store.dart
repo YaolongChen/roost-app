@@ -27,24 +27,41 @@ class MediaFileStore {
     if (!await source.exists()) {
       throw FileSystemException('要导入的媒体文件不存在', sourcePath);
     }
+    final destination = await _newMediaFile(p.extension(sourcePath));
+    await source.copy(destination.file.path);
+    return destination.relativePath;
+  }
+
+  /// 把内存里的字节写成沙盒 media 目录里的一个新文件，返回相对基准目录的路径。
+  ///
+  /// 白板画好的草图就是这样存成 PNG 的。[extension] 带点，例如 `.png`。
+  /// 每次写入都生成一个新文件名，不覆盖已有媒体。
+  Future<String> writeBytes(
+    Uint8List bytes, {
+    required String extension,
+  }) async {
+    final destination = await _newMediaFile(extension);
+    await destination.file.writeAsBytes(bytes, flush: true);
+    return destination.relativePath;
+  }
+
+  /// 在 media 目录里挑一个还没被占用的新文件名。
+  Future<_NewMediaFile> _newMediaFile(String extension) async {
     final rootDirectory = await root();
     await Directory(_absolutePath(rootDirectory.path, 'media'))
         .create(recursive: true);
 
-    final extension = p.extension(sourcePath);
     String relativePath;
-    File destination;
+    File file;
     do {
       _sequence += 1;
       relativePath = p.posix.join(
         'media',
         '${DateTime.now().microsecondsSinceEpoch}_$_sequence$extension',
       );
-      destination = await resolveFile(relativePath);
-    } while (await destination.exists());
-
-    await source.copy(destination.path);
-    return relativePath;
+      file = await resolveFile(relativePath);
+    } while (await file.exists());
+    return _NewMediaFile(relativePath, file);
   }
 
   /// 把相对路径解析成基准目录里的文件；路径逃出基准目录时抛 [ArgumentError]。
@@ -88,4 +105,12 @@ class MediaFileStore {
   String _absolutePath(String rootPath, String relativePath) {
     return p.joinAll([rootPath, ...relativePath.split(RegExp(r'[\\/]'))]);
   }
+}
+
+/// 沙盒里一个还没被占用的新媒体文件：相对路径加它对应的文件。
+class _NewMediaFile {
+  const _NewMediaFile(this.relativePath, this.file);
+
+  final String relativePath;
+  final File file;
 }

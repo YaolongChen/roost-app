@@ -15,6 +15,7 @@ import 'package:roost/providers.dart';
 import 'package:roost/ui/listing_detail_page.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_field_labels.dart';
+import 'package:roost/ui/floor_plan_sketch_page.dart';
 import 'package:roost/ui/listing_value_format.dart';
 import 'package:roost/ui/media_thumbnail.dart';
 
@@ -1144,6 +1145,13 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
 
   Widget _buildMediaEditor(BuildContext context) {
     final theme = Theme.of(context);
+    // 照片视频和草图分成两个列表：先按类型把下标分到两边。
+    final photoAndVideoIndexes = <int>[];
+    final floorPlanIndexes = <int>[];
+    for (var i = 0; i < _draft.media.length; i++) {
+      final isFloorPlan = _draft.media[i].kind == MediaKind.floorPlan;
+      (isFloorPlan ? floorPlanIndexes : photoAndVideoIndexes).add(i);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1200,17 +1208,55 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
             ),
           ),
         const SizedBox(height: 8),
-        for (var i = 0; i < _draft.media.length; i++)
-          _buildMediaItem(context, i),
-        if (_draft.media.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(context.t.common.notFilled),
+        for (final index in photoAndVideoIndexes)
+          _buildMediaItem(context, index),
+        if (photoAndVideoIndexes.isEmpty) _buildMediaNotFilled(context),
+        const SizedBox(height: 12),
+        Text(
+          context.t.enums.mediaKind.floorPlan,
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _importingMedia ? null : _drawSketch,
+              icon: const Icon(Icons.draw_outlined),
+              label: Text(context.t.floorPlan.drawSketch),
             ),
-          ),
+            OutlinedButton.icon(
+              onPressed: _importingMedia
+                  ? null
+                  : () => _importMedia(MediaKind.floorPlan, MediaOrigin.camera),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(context.t.floorPlan.takeSketch),
+            ),
+            OutlinedButton.icon(
+              onPressed: _importingMedia
+                  ? null
+                  : () =>
+                        _importMedia(MediaKind.floorPlan, MediaOrigin.gallery),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(context.t.floorPlan.importSketches),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (final index in floorPlanIndexes) _buildMediaItem(context, index),
+        if (floorPlanIndexes.isEmpty) _buildMediaNotFilled(context),
       ],
+    );
+  }
+
+  Widget _buildMediaNotFilled(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(context.t.common.notFilled),
+      ),
     );
   }
 
@@ -1310,9 +1356,11 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     final imported = <MediaDraft>[];
     var failed = false;
     try {
-      final picked = kind == MediaKind.photo
-          ? await source.pickPhotos(origin: origin)
-          : await source.pickVideos(origin: origin);
+      final picked = switch (kind) {
+        MediaKind.photo => await source.pickPhotos(origin: origin),
+        MediaKind.video => await source.pickVideos(origin: origin),
+        MediaKind.floorPlan => await source.pickFloorPlans(origin: origin),
+      };
       for (final file in picked) {
         final result = await importer.importPicked(file);
         imported.add(
@@ -1339,6 +1387,31 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.t.media.importFailed)));
     }
+  }
+
+  /// 打开白板手绘一张草图。
+  ///
+  /// 保存后草图写进沙盒并加进这份草稿；没保存就返回时什么都不留。
+  Future<void> _drawSketch() async {
+    if (_importingMedia) {
+      return;
+    }
+    final sketch = await Navigator.of(context).push<MediaDraft>(
+      MaterialPageRoute<MediaDraft>(
+        builder: (_) => const FloorPlanSketchPage(),
+      ),
+    );
+    if (sketch == null) {
+      return;
+    }
+    if (!mounted) {
+      unawaited(_deleteMediaFiles([sketch]));
+      return;
+    }
+    setState(() {
+      _draft.media.add(sketch);
+      _unsavedNewMedia.add(sketch);
+    });
   }
 
   void _removeMedia(int index) {

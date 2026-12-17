@@ -13,18 +13,7 @@ class ImagePickerMediaSource implements MediaSource {
   Future<List<PickedMediaFile>> pickPhotos({
     required MediaOrigin origin,
   }) async {
-    if (origin == MediaOrigin.camera) {
-      final file = await _picker.pickImage(source: ImageSource.camera);
-      return [
-        if (file != null)
-          PickedMediaFile(path: file.path, kind: MediaKind.photo),
-      ];
-    }
-    final files = await _picker.pickMultiImage();
-    return [
-      for (final file in files)
-        PickedMediaFile(path: file.path, kind: MediaKind.photo),
-    ];
+    return _pickImages(origin, MediaKind.photo);
   }
 
   @override
@@ -42,6 +31,28 @@ class ImagePickerMediaSource implements MediaSource {
     return [
       for (final file in files)
         PickedMediaFile(path: file.path, kind: MediaKind.video),
+    ];
+  }
+
+  @override
+  Future<List<PickedMediaFile>> pickFloorPlans({
+    required MediaOrigin origin,
+  }) async {
+    return _pickImages(origin, MediaKind.floorPlan);
+  }
+
+  /// 相机一次拍一张，相册可以一次选多张。
+  Future<List<PickedMediaFile>> _pickImages(
+    MediaOrigin origin,
+    MediaKind kind,
+  ) async {
+    if (origin == MediaOrigin.camera) {
+      final file = await _picker.pickImage(source: ImageSource.camera);
+      return [if (file != null) PickedMediaFile(path: file.path, kind: kind)];
+    }
+    final files = await _picker.pickMultiImage();
+    return [
+      for (final file in files) PickedMediaFile(path: file.path, kind: kind),
     ];
   }
 }
