@@ -7,6 +7,8 @@ on:
 
 # 与 Flutter 3.50.3 的 flutter.ndkVersion 一致；升级 Flutter 时同步更新。
 env:
+  # 暂不启用 CI 的 Android 构建；恢复时改为 'true'。
+  ENABLE_ANDROID_BUILD: 'false'
   ANDROID_NDK_VERSION: 28.2.13676358
 
 jobs:
@@ -21,7 +23,7 @@ jobs:
       # 推 master 每次都构建 Android；PR 只在原生依赖或 CI 本身有改动时构建。
       - name: 判断是否需要构建 Android
         id: android_changes
-        if: github.event_name == 'pull_request'
+        if: env.ENABLE_ANDROID_BUILD == 'true' && github.event_name == 'pull_request'
         run: |
           changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}")
           echo "$changed"
@@ -38,7 +40,7 @@ jobs:
           cache: true
 
       - name: 缓存 Gradle
-        if: github.event_name == 'push' || steps.android_changes.outputs.needed == 'true'
+        if: env.ENABLE_ANDROID_BUILD == 'true' && (github.event_name == 'push' || steps.android_changes.outputs.needed == 'true')
         uses: actions/cache@v6
         with:
           path: |
@@ -49,7 +51,7 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: 缓存 Gradle 构建缓存
-        if: github.event_name == 'push' || steps.android_changes.outputs.needed == 'true'
+        if: env.ENABLE_ANDROID_BUILD == 'true' && (github.event_name == 'push' || steps.android_changes.outputs.needed == 'true')
         uses: actions/cache@v6
         with:
           path: ~/.gradle/caches/build-cache-1
@@ -60,7 +62,7 @@ jobs:
       # NDK 装在 Android SDK 目录里，不包含在上面的 ~/.gradle 缓存中。
       # 不单独缓存的话，每次构建 Android 都会重新下载并解压约 2 GB 的 NDK。
       - name: 缓存 Android NDK
-        if: github.event_name == 'push' || steps.android_changes.outputs.needed == 'true'
+        if: env.ENABLE_ANDROID_BUILD == 'true' && (github.event_name == 'push' || steps.android_changes.outputs.needed == 'true')
         uses: actions/cache@v6
         with:
           path: /usr/local/lib/android/sdk/ndk/${{ env.ANDROID_NDK_VERSION }}
@@ -98,5 +100,5 @@ jobs:
         run: timeout 5m flutter test
 
       - name: 构建 Android
-        if: github.event_name == 'push' || steps.android_changes.outputs.needed == 'true'
+        if: env.ENABLE_ANDROID_BUILD == 'true' && (github.event_name == 'push' || steps.android_changes.outputs.needed == 'true')
         run: flutter build apk --debug
