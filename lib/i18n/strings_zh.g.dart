@@ -54,6 +54,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$listingForm$zh listingForm = Translations$listingForm$zh._(_root);
 	late final Translations$listingDetail$zh listingDetail = Translations$listingDetail$zh._(_root);
 	late final Translations$location$zh location = Translations$location$zh._(_root);
+	late final Translations$media$zh media = Translations$media$zh._(_root);
 	late final Translations$listingDelete$zh listingDelete = Translations$listingDelete$zh._(_root);
 	late final Translations$enums$zh enums = Translations$enums$zh._(_root);
 }
@@ -453,6 +454,9 @@ class Translations$fields$zh {
 	/// zh: '排水备注'
 	String get drainageNote => '排水备注';
 
+	/// zh: '照片与视频'
+	String get media => '照片与视频';
+
 	/// zh: '出租方印象'
 	String get landlordImpression => '出租方印象';
 
@@ -719,6 +723,81 @@ class Translations$location$zh {
 
 	/// zh: '确定'
 	String get confirm => '确定';
+}
+
+// Path: media
+class Translations$media$zh {
+	Translations$media$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '拍照'
+	String get takePhoto => '拍照';
+
+	/// zh: '从相册导入照片'
+	String get importPhotos => '从相册导入照片';
+
+	/// zh: '拍摄视频'
+	String get recordVideo => '拍摄视频';
+
+	/// zh: '从相册导入视频'
+	String get importVideos => '从相册导入视频';
+
+	/// zh: '正在导入…'
+	String get importing => '正在导入…';
+
+	/// zh: '导入失败，请重试'
+	String get importFailed => '导入失败，请重试';
+
+	/// zh: '未打标签'
+	String get untagged => '未打标签';
+
+	/// zh: '设为封面'
+	String get setCover => '设为封面';
+
+	/// zh: '取消封面'
+	String get unsetCover => '取消封面';
+
+	/// zh: '封面'
+	String get cover => '封面';
+
+	/// zh: '删除$kind'
+	String deleteTooltip({required Object kind}) => '删除${kind}';
+
+	/// zh: '删除$kind'
+	String deleteTitle({required Object kind}) => '删除${kind}';
+
+	/// zh: '删除后无法恢复，这条媒体和它的文件都会被清掉。'
+	String get deleteMessage => '删除后无法恢复，这条媒体和它的文件都会被清掉。';
+
+	/// zh: '删除'
+	String get deleteConfirm => '删除';
+
+	/// zh: '取消'
+	String get deleteCancel => '取消';
+
+	/// zh: '删除失败'
+	String get deleteFailed => '删除失败';
+
+	/// zh: '媒体已删除，但它的文件没有清理干净'
+	String get filesFailed => '媒体已删除，但它的文件没有清理干净';
+
+	/// zh: '查看$kind'
+	String view({required Object kind}) => '查看${kind}';
+
+	/// zh: '无法显示照片'
+	String get photoViewFailed => '无法显示照片';
+
+	/// zh: '无法播放视频'
+	String get videoPlayFailed => '无法播放视频';
+
+	/// zh: '播放'
+	String get play => '播放';
+
+	/// zh: '暂停'
+	String get pause => '暂停';
 }
 
 // Path: listingDelete
@@ -1165,6 +1244,7 @@ extension on Translations {
 			'fields.waterPressureNote' => '水压备注',
 			'fields.drainageLevel' => '排水等级',
 			'fields.drainageNote' => '排水备注',
+			'fields.media' => '照片与视频',
 			'fields.landlordImpression' => '出租方印象',
 			'fields.pros' => '优点',
 			'fields.prosItem' => '优点条目',
@@ -1239,6 +1319,28 @@ extension on Translations {
 			'location.relocateMessage' => '重新定位会用当前位置覆盖已保存的坐标和地址，确定继续吗？',
 			'location.cancel' => '取消',
 			'location.confirm' => '确定',
+			'media.takePhoto' => '拍照',
+			'media.importPhotos' => '从相册导入照片',
+			'media.recordVideo' => '拍摄视频',
+			'media.importVideos' => '从相册导入视频',
+			'media.importing' => '正在导入…',
+			'media.importFailed' => '导入失败，请重试',
+			'media.untagged' => '未打标签',
+			'media.setCover' => '设为封面',
+			'media.unsetCover' => '取消封面',
+			'media.cover' => '封面',
+			'media.deleteTooltip' => ({required Object kind}) => '删除${kind}',
+			'media.deleteTitle' => ({required Object kind}) => '删除${kind}',
+			'media.deleteMessage' => '删除后无法恢复，这条媒体和它的文件都会被清掉。',
+			'media.deleteConfirm' => '删除',
+			'media.deleteCancel' => '取消',
+			'media.deleteFailed' => '删除失败',
+			'media.filesFailed' => '媒体已删除，但它的文件没有清理干净',
+			'media.view' => ({required Object kind}) => '查看${kind}',
+			'media.photoViewFailed' => '无法显示照片',
+			'media.videoPlayFailed' => '无法播放视频',
+			'media.play' => '播放',
+			'media.pause' => '暂停',
 			'listingDelete.action' => '删除',
 			'listingDelete.title' => '删除房源',
 			'listingDelete.message' => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。',

@@ -5,6 +5,7 @@ import 'package:roost/domain/derived_metrics.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/domain/listing_location.dart';
+import 'package:roost/domain/media_gallery.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/group_labels.dart';
@@ -12,6 +13,8 @@ import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_field_labels.dart';
 import 'package:roost/ui/listing_form_page.dart';
 import 'package:roost/ui/listing_value_format.dart';
+import 'package:roost/ui/media_thumbnail.dart';
+import 'package:roost/ui/media_viewer_page.dart';
 
 /// 房源详情页：只读展示五个分区，右上角「编辑」回到表单。
 class ListingDetailPage extends ConsumerStatefulWidget {
@@ -66,6 +69,67 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
     );
     if (saved == true && mounted) {
       await _load();
+    }
+  }
+
+  /// 删除详情页里的一条媒体：先确认，确认后删数据库记录和沙盒文件。
+  Future<void> _deleteMedia(MediaDraft media) async {
+    final mediaId = media.id;
+    if (mediaId == null) {
+      return;
+    }
+    final repository = ref.read(listingRepositoryProvider);
+    final mediaFileStore = ref.read(mediaFileStoreProvider);
+    final kindLabel = media.kind.label;
+    final failedMessage = context.t.media.deleteFailed;
+    final filesFailedMessage = context.t.media.filesFailed;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.t.media.deleteTitle(kind: kindLabel)),
+        content: Text(dialogContext.t.media.deleteMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(dialogContext.t.media.deleteCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(dialogContext.t.media.deleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+
+    final List<String> paths;
+    try {
+      paths = await repository.deleteMediaItem(widget.listingId, mediaId);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failedMessage)));
+      }
+      return;
+    }
+
+    // 数据库记录已经删掉；文件清理失败只提示，并刷新页面。
+    var filesFailed = false;
+    try {
+      await mediaFileStore.deleteFiles(paths);
+    } catch (_) {
+      filesFailed = true;
+    }
+    if (!mounted) {
+      return;
+    }
+    await _load();
+    if (filesFailed && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(filesFailedMessage)));
     }
   }
 
@@ -125,7 +189,11 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
           for (final section in ListingSection.values)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _DetailSection(section: section, draft: draft),
+              child: _DetailSection(
+                section: section,
+                draft: draft,
+                onDeleteMedia: _deleteMedia,
+              ),
             ),
         ],
       ),
@@ -220,10 +288,15 @@ class _CostMetricsCard extends StatelessWidget {
 }
 
 class _DetailSection extends StatelessWidget {
-  const _DetailSection({required this.section, required this.draft});
+  const _DetailSection({
+    required this.section,
+    required this.draft,
+    required this.onDeleteMedia,
+  });
 
   final ListingSection section;
   final ListingDraft draft;
+  final Future<void> Function(MediaDraft media) onDeleteMedia;
 
   @override
   Widget build(BuildContext context) {
@@ -282,6 +355,10 @@ class _DetailSection extends StatelessWidget {
                   if (isShortSentenceFilled(item)) item.trim(),
               ],
             ),
+          );
+        case ListingMediaEntry():
+          children.add(
+            _MediaGallery(media: draft.media, onDelete: onDeleteMedia),
           );
       }
     }
@@ -591,6 +668,140 @@ class _DetailRow extends StatelessWidget {
             child: Text(label, style: Theme.of(context).textTheme.bodySmall),
           ),
           Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+}
+
+/// 详情页的照片与视频：照片按空间标签分组，视频单独一组，可点开查看或删除。
+class _MediaGallery extends StatelessWidget {
+  const _MediaGallery({required this.media, required this.onDelete});
+
+  final List<MediaDraft> media;
+  final Future<void> Function(MediaDraft media) onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final groups = groupMediaForBrowser(media);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(listingFieldLabel('media'), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          if (groups.isEmpty) Text(context.t.common.notFilled),
+          for (final group in groups)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '${_mediaGroupLabel(context, group)}（${group.items.length}）',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final item in group.items)
+                        _MediaTile(
+                          key: ValueKey(
+                            'media-${_mediaGroupKey(group)}-'
+                            '${item.id ?? item.relativePath}',
+                          ),
+                          media: item,
+                          onDelete: onDelete,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _mediaGroupKey(MediaBrowserGroup group) => switch (group) {
+  MediaTagGroup(:final tag) => tag.key,
+  MediaUntaggedGroup() => 'untagged',
+  MediaVideoGroup() => 'video',
+  MediaFloorPlanGroup() => 'floorPlan',
+};
+
+String _mediaGroupLabel(BuildContext context, MediaBrowserGroup group) {
+  return switch (group) {
+    MediaTagGroup(:final tag) => tag.label,
+    MediaUntaggedGroup() => context.t.media.untagged,
+    MediaVideoGroup() => context.t.enums.mediaKind.video,
+    MediaFloorPlanGroup() => context.t.enums.mediaKind.floorPlan,
+  };
+}
+
+class _MediaTile extends StatelessWidget {
+  const _MediaTile({super.key, required this.media, required this.onDelete});
+
+  final MediaDraft media;
+  final Future<void> Function(MediaDraft media) onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final kindLabel = media.kind.label;
+    return SizedBox(
+      width: 104,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Tooltip(
+            message: context.t.media.view(kind: kindLabel),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MediaViewerPage(media: media),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 104,
+                  height: 88,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      MediaThumbnail(media: media, semanticLabel: kindLabel),
+                      if (media.isCover)
+                        const Positioned(
+                          left: 4,
+                          top: 4,
+                          child: MediaCoverBadge(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(kindLabel, style: theme.textTheme.bodySmall),
+              ),
+              IconButton(
+                tooltip: context.t.media.deleteTooltip(kind: kindLabel),
+                icon: const Icon(Icons.delete_outline, size: 20),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onDelete(media),
+              ),
+            ],
+          ),
         ],
       ),
     );

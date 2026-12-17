@@ -6,7 +6,11 @@ import 'package:roost/data/location/geolocator_location_service.dart';
 import 'package:roost/data/location/location_service.dart';
 import 'package:roost/data/location/reverse_geocoder.dart';
 import 'package:roost/data/location/tianditu_reverse_geocoder.dart';
+import 'package:roost/data/media/image_picker_media_source.dart';
 import 'package:roost/data/media/media_file_store.dart';
+import 'package:roost/data/media/media_importer.dart';
+import 'package:roost/data/media/media_source.dart';
+import 'package:roost/data/media/video_thumbnailer.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 
 /// 应用用的数据库；测试里换成内存数据库。
@@ -23,6 +27,24 @@ final listingRepositoryProvider = Provider<ListingRepository>(
 /// 媒体文件在沙盒里的位置；测试里换成临时目录。
 final mediaFileStoreProvider = Provider<MediaFileStore>(
   (ref) => MediaFileStore(getApplicationDocumentsDirectory),
+);
+
+/// 拍照、录像和相册选择的平台边缘；测试里换成假实现。
+final mediaSourceProvider = Provider<MediaSource>(
+  (ref) => ImagePickerMediaSource(),
+);
+
+/// 视频首帧缩略图的平台边缘；测试里换成假实现。
+final videoThumbnailerProvider = Provider<VideoThumbnailer>(
+  (ref) => const FcVideoThumbnailer(),
+);
+
+/// 把选到的媒体复制进沙盒，并给视频生成首帧缩略图。
+final mediaImporterProvider = Provider<MediaImporter>(
+  (ref) => MediaImporter(
+    ref.watch(mediaFileStoreProvider),
+    ref.watch(videoThumbnailerProvider),
+  ),
 );
 
 /// 全部房源，最近更新的在前。

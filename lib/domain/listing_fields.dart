@@ -607,6 +607,11 @@ class ListingLocationEntry extends ListingSectionEntry {
   const ListingLocationEntry();
 }
 
+/// 照片与视频：媒体列表在表单里导入、打标签、设封面，在详情页分组浏览与删除。
+class ListingMediaEntry extends ListingSectionEntry {
+  const ListingMediaEntry();
+}
+
 class ListingExtraFeesEntry extends ListingSectionEntry {
   const ListingExtraFeesEntry();
 }
@@ -633,6 +638,9 @@ List<ListingSectionEntry> listingSectionEntries(ListingSection section) {
   final entries = <ListingSectionEntry>[];
   if (section == ListingSection.inspection) {
     entries.add(const ListingAppliancesEntry());
+  }
+  if (section == ListingSection.media) {
+    entries.add(const ListingMediaEntry());
   }
   for (final field in listingFieldsIn(section)) {
     if (field.key == 'address') {
@@ -669,7 +677,8 @@ bool listingSectionIsFilled(ListingDraft draft, ListingSection section) {
     return true;
   }
   if (section == ListingSection.media &&
-      (draft.pros.any(isShortSentenceFilled) ||
+      (draft.media.isNotEmpty ||
+          draft.pros.any(isShortSentenceFilled) ||
           draft.cons.any(isShortSentenceFilled))) {
     return true;
   }

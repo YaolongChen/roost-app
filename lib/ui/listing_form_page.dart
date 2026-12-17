@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/location/location_service.dart';
 import 'package:roost/data/location/reverse_geocoder.dart';
+import 'package:roost/data/media/media_file_store.dart';
+import 'package:roost/data/media/media_source.dart';
 import 'package:roost/domain/listing_draft.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
@@ -12,6 +16,7 @@ import 'package:roost/ui/listing_detail_page.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_field_labels.dart';
 import 'package:roost/ui/listing_value_format.dart';
+import 'package:roost/ui/media_thumbnail.dart';
 
 /// 定位区块当前正在处理的事情。
 enum _LocationActivity { idle, locating, geocoding }
@@ -97,12 +102,28 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   /// 最近一次逆地理编码是否失败（未配置 Key 的情况由 Key 是否配置单独判断）。
   bool _geocodeFailed = false;
 
+  /// 正在从相机/相册导入媒体。
+  bool _importingMedia = false;
+
+  /// 表单是否已经成功保存；保存成功后放弃表单不再清理已导入的媒体文件。
+  bool _mediaSaved = false;
+
+  /// 用来清掉被移除媒体的沙盒文件；在 initState 里取好，dispose 时也能用。
+  late final MediaFileStore _mediaFileStore;
+
+  /// 本次表单会话里新导入、还没保存进数据库的媒体：放弃表单时要删掉它们的文件。
+  final List<MediaDraft> _unsavedNewMedia = [];
+
+  /// 编辑已有房源时从草稿里移除的既有媒体：保存成功后才删它们的文件。
+  final List<MediaDraft> _removedExistingMedia = [];
+
   bool get _isEditing => _draft.id != null;
 
   @override
   void initState() {
     super.initState();
     _draft = widget.initialDraft ?? ListingDraft(name: '');
+    _mediaFileStore = ref.read(mediaFileStoreProvider);
     for (final field in listingFields) {
       if (!field.formEditable) {
         continue;
@@ -183,7 +204,29 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     for (final controller in _retiredConControllers) {
       controller.dispose();
     }
+    // 没保存就离开表单：这次新导入的媒体还没进数据库，沙盒里的文件也一起清掉。
+    if (!_mediaSaved && _unsavedNewMedia.isNotEmpty) {
+      unawaited(_deleteMediaFiles(_unsavedNewMedia));
+    }
     super.dispose();
+  }
+
+  /// 删掉这些媒体在沙盒里的文件（含缩略图）；失败不提示，下次还有机会清理。
+  Future<void> _deleteMediaFiles(Iterable<MediaDraft> media) async {
+    final paths = [
+      for (final item in media) ...[
+        item.relativePath,
+        if (item.thumbnailRelativePath != null) item.thumbnailRelativePath!,
+      ],
+    ];
+    if (paths.isEmpty) {
+      return;
+    }
+    try {
+      await _mediaFileStore.deleteFiles(paths);
+    } catch (_) {
+      // 文件清理失败不影响表单主流程。
+    }
   }
 
   @override
@@ -198,7 +241,10 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         ),
         actions: [
           TextButton(
-            onPressed: _saving || _locationActivity != _LocationActivity.idle
+            onPressed:
+                _saving ||
+                    _importingMedia ||
+                    _locationActivity != _LocationActivity.idle
                 ? null
                 : _save,
             child: Text(context.t.listingForm.save),
@@ -316,6 +362,8 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           children.add(_buildProsEditor(context));
         case ListingConsEntry():
           children.add(_buildConsEditor(context));
+        case ListingMediaEntry():
+          children.add(_buildMediaEditor(context));
       }
     }
     if (section == ListingSection.overview) {
@@ -1099,6 +1147,245 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     });
   }
 
+  Widget _buildMediaEditor(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        Text(listingFieldLabel('media'), style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _importingMedia
+                  ? null
+                  : () => _importMedia(MediaKind.photo, MediaOrigin.camera),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(context.t.media.takePhoto),
+            ),
+            OutlinedButton.icon(
+              onPressed: _importingMedia
+                  ? null
+                  : () => _importMedia(MediaKind.photo, MediaOrigin.gallery),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(context.t.media.importPhotos),
+            ),
+            OutlinedButton.icon(
+              onPressed: _importingMedia
+                  ? null
+                  : () => _importMedia(MediaKind.video, MediaOrigin.camera),
+              icon: const Icon(Icons.videocam_outlined),
+              label: Text(context.t.media.recordVideo),
+            ),
+            OutlinedButton.icon(
+              onPressed: _importingMedia
+                  ? null
+                  : () => _importMedia(MediaKind.video, MediaOrigin.gallery),
+              icon: const Icon(Icons.video_library_outlined),
+              label: Text(context.t.media.importVideos),
+            ),
+          ],
+        ),
+        if (_importingMedia)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Text(context.t.media.importing),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _draft.media.length; i++)
+          _buildMediaItem(context, i),
+        if (_draft.media.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(context.t.common.notFilled),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMediaItem(BuildContext context, int index) {
+    final media = _draft.media[index];
+    final theme = Theme.of(context);
+    final kindLabel = media.kind.label;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  width: 88,
+                  height: 72,
+                  child: MediaThumbnail(media: media),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(kindLabel, style: theme.textTheme.titleSmall),
+                        if (media.isCover)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 8),
+                            child: MediaCoverBadge(),
+                          ),
+                        const Spacer(),
+                        IconButton(
+                          tooltip: context.t.media.deleteTooltip(
+                            kind: kindLabel,
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _removeMedia(index),
+                        ),
+                      ],
+                    ),
+                    if (media.kind == MediaKind.photo) ...[
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        children: [
+                          for (final tag in SpaceTag.values)
+                            FilterChip(
+                              label: Text(tag.label),
+                              selected: media.spaceTags?.contains(tag) ?? false,
+                              onSelected: (selected) =>
+                                  _toggleTag(media, tag, selected),
+                            ),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _toggleCover(media),
+                          icon: Icon(
+                            media.isCover ? Icons.star : Icons.star_border,
+                          ),
+                          label: Text(
+                            media.isCover
+                                ? context.t.media.unsetCover
+                                : context.t.media.setCover,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _importMedia(MediaKind kind, MediaOrigin origin) async {
+    if (_importingMedia) {
+      return;
+    }
+    setState(() => _importingMedia = true);
+    final source = ref.read(mediaSourceProvider);
+    final importer = ref.read(mediaImporterProvider);
+    final imported = <MediaDraft>[];
+    var failed = false;
+    try {
+      final picked = kind == MediaKind.photo
+          ? await source.pickPhotos(origin: origin)
+          : await source.pickVideos(origin: origin);
+      for (final file in picked) {
+        final result = await importer.importPicked(file);
+        imported.add(
+          MediaDraft(
+            kind: result.kind,
+            relativePath: result.relativePath,
+            thumbnailRelativePath: result.thumbnailRelativePath,
+          ),
+        );
+      }
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted) {
+      unawaited(_deleteMediaFiles(imported));
+      return;
+    }
+    setState(() {
+      _draft.media.addAll(imported);
+      _unsavedNewMedia.addAll(imported);
+      _importingMedia = false;
+    });
+    if (failed) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t.media.importFailed)));
+    }
+  }
+
+  void _removeMedia(int index) {
+    setState(() {
+      final media = _draft.media.removeAt(index);
+      if (media.id == null) {
+        _unsavedNewMedia.remove(media);
+        unawaited(_deleteMediaFiles([media]));
+      } else {
+        _removedExistingMedia.add(media);
+      }
+    });
+  }
+
+  void _toggleTag(MediaDraft media, SpaceTag tag, bool selected) {
+    setState(() {
+      final tags = [...?media.spaceTags];
+      if (selected) {
+        if (!tags.contains(tag)) {
+          tags.add(tag);
+        }
+      } else {
+        tags.remove(tag);
+      }
+      tags.sort((a, b) => a.index.compareTo(b.index));
+      media.spaceTags = tags.isEmpty ? null : tags;
+    });
+  }
+
+  /// 指定一张照片当封面；再点一次取消。视频不允许当封面。
+  void _toggleCover(MediaDraft media) {
+    if (media.kind != MediaKind.photo) {
+      return;
+    }
+    setState(() {
+      final makeCover = !media.isCover;
+      for (final item in _draft.media) {
+        item.isCover = makeCover && identical(item, media);
+      }
+    });
+  }
+
   Widget _buildProsEditor(BuildContext context) {
     return _buildSentenceListEditor(
       context,
@@ -1405,6 +1692,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     setState(() => _saving = true);
     try {
       final id = await ref.read(listingRepositoryProvider).saveListing(_draft);
+      _mediaSaved = true;
+      final removedMedia = [..._removedExistingMedia];
+      _removedExistingMedia.clear();
+      if (removedMedia.isNotEmpty) {
+        await _deleteMediaFiles(removedMedia);
+      }
       if (!mounted) {
         return;
       }

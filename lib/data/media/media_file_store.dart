@@ -11,24 +11,71 @@ class MediaFileStore {
 
   final Future<Directory> Function() rootDirectory;
 
+  Future<Directory>? _root;
+  int _sequence = 0;
+
+  /// 相对路径的基准目录；取到一次后缓存下来。
+  Future<Directory> root() => _root ??= rootDirectory();
+
+  /// 把一个外部文件原样复制进沙盒的 media 目录，返回相对基准目录的路径。
+  ///
+  /// 只复制字节，不改内容：视频不会被压缩或转码。路径用 `/` 分隔，和数据库里
+  /// 既有媒体路径的写法一致。每次复制都生成一个新文件名，不覆盖已有媒体。
+  Future<String> copyInto(String sourcePath) async {
+    final source = File(sourcePath);
+    if (!await source.exists()) {
+      throw FileSystemException('要导入的媒体文件不存在', sourcePath);
+    }
+    final rootDirectory = await root();
+    await Directory(_absolutePath(rootDirectory.path, 'media'))
+        .create(recursive: true);
+
+    final extension = p.extension(sourcePath);
+    String relativePath;
+    File destination;
+    do {
+      _sequence += 1;
+      relativePath = p.posix.join(
+        'media',
+        '${DateTime.now().microsecondsSinceEpoch}_$_sequence$extension',
+      );
+      destination = await resolveFile(relativePath);
+    } while (await destination.exists());
+
+    await source.copy(destination.path);
+    return relativePath;
+  }
+
+  /// 把相对路径解析成基准目录里的文件；路径逃出基准目录时抛 [ArgumentError]。
+  Future<File> resolveFile(String relativePath) async {
+    final rootPath = (await root()).path;
+    if (relativePath.trim().isEmpty ||
+        p.isAbsolute(relativePath) ||
+        p.posix.isAbsolute(relativePath) ||
+        p.windows.isAbsolute(relativePath)) {
+      throw ArgumentError.value(relativePath, 'relativePath', '媒体文件只能放在基准目录里');
+    }
+    final path = _absolutePath(rootPath, relativePath);
+    if (!p.isWithin(rootPath, path)) {
+      throw ArgumentError.value(relativePath, 'relativePath', '媒体文件只能放在基准目录里');
+    }
+    return File(path);
+  }
+
   /// 删掉这些相对路径对应的文件；文件已经不在的当作删掉了。
   ///
   /// 路径逃出基准目录时抛 [ArgumentError]：删除只允许动基准目录里的文件。
   Future<void> deleteFiles(Iterable<String> relativePaths) async {
-    final root = (await rootDirectory()).path;
     for (final relativePath in relativePaths) {
-      final path = p.join(root, relativePath);
-      if (!p.isWithin(root, path)) {
-        throw ArgumentError.value(
-          relativePath,
-          'relativePath',
-          '媒体文件只能放在基准目录里',
-        );
-      }
-      final file = File(path);
+      final file = await resolveFile(relativePath);
       if (await file.exists()) {
         await file.delete();
       }
     }
+  }
+
+  /// 相对路径按 `/` 或 `\` 分段后接到基准目录后面。
+  String _absolutePath(String rootPath, String relativePath) {
+    return p.joinAll([rootPath, ...relativePath.split(RegExp(r'[\\/]'))]);
   }
 }
