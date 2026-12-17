@@ -16,4 +16,7 @@ abstract interface class MediaSource {
   Future<List<PickedMediaFile>> pickPhotos({required MediaOrigin origin});
 
   Future<List<PickedMediaFile>> pickVideos({required MediaOrigin origin});
+
+  /// 选图片当户型草图：纸上画好的草图拍下来，或从相册挑已经拍好的。
+  Future<List<PickedMediaFile>> pickFloorPlans({required MediaOrigin origin});
 }

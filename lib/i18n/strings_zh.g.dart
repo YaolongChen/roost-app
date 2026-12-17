@@ -55,6 +55,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$listingDetail$zh listingDetail = Translations$listingDetail$zh._(_root);
 	late final Translations$location$zh location = Translations$location$zh._(_root);
 	late final Translations$media$zh media = Translations$media$zh._(_root);
+	late final Translations$floorPlan$zh floorPlan = Translations$floorPlan$zh._(_root);
 	late final Translations$listingDelete$zh listingDelete = Translations$listingDelete$zh._(_root);
 	late final Translations$enums$zh enums = Translations$enums$zh._(_root);
 }
@@ -800,6 +801,72 @@ class Translations$media$zh {
 	String get pause => '暂停';
 }
 
+// Path: floorPlan
+class Translations$floorPlan$zh {
+	Translations$floorPlan$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '手绘户型草图'
+	String get title => '手绘户型草图';
+
+	/// zh: '手绘草图'
+	String get drawSketch => '手绘草图';
+
+	/// zh: '拍摄草图'
+	String get takeSketch => '拍摄草图';
+
+	/// zh: '从相册导入草图'
+	String get importSketches => '从相册导入草图';
+
+	/// zh: '画笔'
+	String get pen => '画笔';
+
+	/// zh: '橡皮'
+	String get eraser => '橡皮';
+
+	/// zh: '撤销'
+	String get undo => '撤销';
+
+	/// zh: '重做'
+	String get redo => '重做';
+
+	/// zh: '插入尺寸文字'
+	String get insertText => '插入尺寸文字';
+
+	/// zh: '尺寸文字'
+	String get textLabel => '尺寸文字';
+
+	/// zh: '例如 3.6m'
+	String get textHint => '例如 3.6m';
+
+	/// zh: '请填写尺寸文字'
+	String get textRequired => '请填写尺寸文字';
+
+	/// zh: '点一下画布放置文字'
+	String get placeHint => '点一下画布放置文字';
+
+	/// zh: '户型草图画布'
+	String get canvasLabel => '户型草图画布';
+
+	/// zh: '保存'
+	String get save => '保存';
+
+	/// zh: '正在保存…'
+	String get saving => '正在保存…';
+
+	/// zh: '保存失败，请重试'
+	String get saveFailed => '保存失败，请重试';
+
+	/// zh: '取消'
+	String get cancel => '取消';
+
+	/// zh: '确定'
+	String get confirm => '确定';
+}
+
 // Path: listingDelete
 class Translations$listingDelete$zh {
 	Translations$listingDelete$zh._(this._root);
@@ -1341,6 +1408,25 @@ extension on Translations {
 			'media.videoPlayFailed' => '无法播放视频',
 			'media.play' => '播放',
 			'media.pause' => '暂停',
+			'floorPlan.title' => '手绘户型草图',
+			'floorPlan.drawSketch' => '手绘草图',
+			'floorPlan.takeSketch' => '拍摄草图',
+			'floorPlan.importSketches' => '从相册导入草图',
+			'floorPlan.pen' => '画笔',
+			'floorPlan.eraser' => '橡皮',
+			'floorPlan.undo' => '撤销',
+			'floorPlan.redo' => '重做',
+			'floorPlan.insertText' => '插入尺寸文字',
+			'floorPlan.textLabel' => '尺寸文字',
+			'floorPlan.textHint' => '例如 3.6m',
+			'floorPlan.textRequired' => '请填写尺寸文字',
+			'floorPlan.placeHint' => '点一下画布放置文字',
+			'floorPlan.canvasLabel' => '户型草图画布',
+			'floorPlan.save' => '保存',
+			'floorPlan.saving' => '正在保存…',
+			'floorPlan.saveFailed' => '保存失败，请重试',
+			'floorPlan.cancel' => '取消',
+			'floorPlan.confirm' => '确定',
 			'listingDelete.action' => '删除',
 			'listingDelete.title' => '删除房源',
 			'listingDelete.message' => '删除后无法恢复，这条房源的全部记录和媒体文件都会被清掉。',
