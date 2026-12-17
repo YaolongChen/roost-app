@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 import 'package:roost/data/database/app_database.dart';
+import 'package:roost/data/database/tables.dart';
 import 'package:roost/domain/listing_draft.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
+import 'package:roost/domain/listing_group_filter.dart';
+import 'package:roost/domain/listing_query.dart';
 
 export 'package:roost/domain/listing_draft.dart';
 
@@ -188,13 +191,96 @@ class ListingRepository {
     );
   }
 
-  /// 全部房源，最近更新的排在前面。
-  Stream<List<Listing>> watchListings() {
-    return (_db.select(_db.listings)..orderBy([
-          (table) => OrderingTerm.desc(table.updatedAt),
+  /// 按查询条件筛选并排序后的房源；没有条件时是全部房源，最近更新的排在前面。
+  Stream<List<Listing>> watchListings(ListingQuery query) {
+    final select = _db.select(_db.listings);
+    final search = query.search.trim();
+    if (search.isNotEmpty) {
+      final pattern = '%${_escapeLike(search)}%';
+      select.where(
+        (table) =>
+            table.name.like(pattern, escapeChar: r'\') |
+            table.address.like(pattern, escapeChar: r'\'),
+      );
+    }
+    final statuses = query.viewingStatuses;
+    if (statuses.isNotEmpty) {
+      select.where((table) => table.viewingStatus.isInValues(statuses));
+    }
+    final minRent = query.minRent;
+    if (minRent != null) {
+      select.where((table) => table.monthlyRent.isBiggerOrEqualValue(minRent));
+    }
+    final maxRent = query.maxRent;
+    if (maxRent != null) {
+      select.where((table) => table.monthlyRent.isSmallerOrEqualValue(maxRent));
+    }
+    final groups = query.groups;
+    if (groups.isActive) {
+      select.where((_) => _matchesGroups(groups));
+    }
+    return (select..orderBy([
+          (table) => _sortTerm(table, query),
+          if (query.sort != ListingSort.recentlyUpdated)
+            (table) => OrderingTerm.desc(table.updatedAt),
           (table) => OrderingTerm.desc(table.id),
         ]))
         .watch();
+  }
+
+  /// 分组筛选的命中条件：属于任一选中分组，或者（选了「未分组」时）不属于任何分组。
+  Expression<bool> _matchesGroups(ListingGroupFilter groups) {
+    final links = _db.listingGroups;
+    final inNoGroup = notExistsQuery(
+      _db.selectOnly(links)
+        ..addColumns([links.id])
+        ..where(links.listingId.equalsExp(_db.listings.id)),
+    );
+    if (groups.groupIds.isEmpty) {
+      return inNoGroup;
+    }
+    final inSelectedGroup = existsQuery(
+      _db.selectOnly(links)
+        ..addColumns([links.id])
+        ..where(
+          links.listingId.equalsExp(_db.listings.id) &
+              links.groupId.isIn(groups.groupIds),
+        ),
+    );
+    return groups.includeUngrouped
+        ? inSelectedGroup | inNoGroup
+        : inSelectedGroup;
+  }
+
+  /// 当前排序字段的排序项；可空的字段空值排在最后。
+  OrderingTerm _sortTerm(Listings table, ListingQuery query) {
+    final mode = query.descending ? OrderingMode.desc : OrderingMode.asc;
+    return switch (query.sort) {
+      ListingSort.recentlyUpdated => OrderingTerm(
+        expression: table.updatedAt,
+        mode: mode,
+      ),
+      ListingSort.monthlyRent => OrderingTerm(
+        expression: table.monthlyRent,
+        mode: mode,
+        nulls: NullsOrder.last,
+      ),
+      ListingSort.overallRating => OrderingTerm(
+        expression: table.overallRating,
+        mode: mode,
+        nulls: NullsOrder.last,
+      ),
+      ListingSort.buildingArea => OrderingTerm(
+        expression: table.buildingArea,
+        mode: mode,
+        nulls: NullsOrder.last,
+      ),
+      ListingSort.viewingDate => OrderingTerm(
+        expression: table.viewingDate,
+        mode: mode,
+        nulls: NullsOrder.last,
+      ),
+    };
   }
 
   /// 删除一条房源，连同它的子记录和分组关联。
@@ -349,9 +435,16 @@ class ListingRepository {
     )..orderBy([(table) => OrderingTerm.asc(table.name)])).watch();
   }
 
-  /// 全部房源与分组的关联，用于按分组筛选列表。
+  /// 全部房源与分组的关联，用于列表卡片显示所属分组。
   Stream<List<ListingGroup>> watchListingGroups() {
     return _db.select(_db.listingGroups).watch();
+  }
+
+  /// 全部房源的封面照片，用于列表卡片。
+  Stream<List<MediaItem>> watchCoverMedia() {
+    return (_db.select(
+      _db.mediaItems,
+    )..where((table) => table.isCover.equals(true))).watch();
   }
 
   Future<List<MediaItem>> _mediaOf(int listingId) {
@@ -562,6 +655,12 @@ class ListingRepository {
     }
   }
 
+  /// LIKE 模式里的通配符按字面匹配：转义 \\、% 和 _。
+  String _escapeLike(String value) => value
+      .replaceAll(r'\', r'\\')
+      .replaceAll('%', r'\%')
+      .replaceAll('_', r'\_');
+
   void _checkRelativePath(String path) {
     final isAbsolute =
         p.isAbsolute(path) ||
@@ -570,6 +669,20 @@ class ListingRepository {
     if (path.trim().isEmpty || isAbsolute) {
       throw ArgumentError('媒体文件只存相对路径：$path');
     }
+  }
+}
+
+/// 把从数据库读出的媒体转成草稿里的媒体条目。
+extension MediaItemToDraft on MediaItem {
+  MediaDraft toDraft() {
+    return MediaDraft(
+      id: id,
+      kind: kind,
+      relativePath: relativePath,
+      thumbnailRelativePath: thumbnailRelativePath,
+      isCover: isCover,
+      spaceTags: spaceTags,
+    );
   }
 }
 
@@ -656,17 +769,7 @@ extension ListingDetailToDraft on ListingDetail {
       ],
       pros: [for (final pro in pros) pro.content],
       cons: [for (final con in cons) con.content],
-      media: [
-        for (final item in media)
-          MediaDraft(
-            id: item.id,
-            kind: item.kind,
-            relativePath: item.relativePath,
-            thumbnailRelativePath: item.thumbnailRelativePath,
-            isCover: item.isCover,
-            spaceTags: item.spaceTags,
-          ),
-      ],
+      media: [for (final item in media) item.toDraft()],
       groupIds: [for (final group in groups) group.id],
     );
   }

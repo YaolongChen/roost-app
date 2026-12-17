@@ -91,6 +91,14 @@ Future<RoostTestApp> pumpRoostApp(
   return RoostTestApp(database: database, mediaDirectory: mediaDirectory);
 }
 
+/// 给一个更高的测试视口：列表、筛选栏和多个房源同屏的用例用它。
+void useTallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 /// 在界面测试里执行一次写库：包一层 [WidgetTester.runAsync] 再 pump，返回写入结果。
 ///
 /// 每次只做一次写库操作；需要连续写多条数据时逐次调用本函数（或它的包装）。

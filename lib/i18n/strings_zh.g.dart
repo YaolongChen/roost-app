@@ -142,6 +142,47 @@ class Translations$listingsPage$zh {
 
 	/// zh: '加载失败'
 	String get loadFailed => '加载失败';
+
+	/// zh: '搜索名称或地址'
+	String get search => '搜索名称或地址';
+
+	/// zh: '排序'
+	String get sort => '排序';
+
+	late final Translations$listingsPage$sortOptions$zh sortOptions = Translations$listingsPage$sortOptions$zh._(_root);
+
+	/// zh: '切换为从高到低'
+	String get sortSwitchHighToLow => '切换为从高到低';
+
+	/// zh: '切换为从低到高'
+	String get sortSwitchLowToHigh => '切换为从低到高';
+
+	/// zh: '切换为从近到远'
+	String get sortSwitchNewestFirst => '切换为从近到远';
+
+	/// zh: '切换为从远到近'
+	String get sortSwitchOldestFirst => '切换为从远到近';
+
+	/// zh: '筛选'
+	String get filters => '筛选';
+
+	/// zh: '筛选（$count 项）'
+	String filtersActive({required Object count}) => '筛选（${count} 项）';
+
+	/// zh: '最低月租'
+	String get minRent => '最低月租';
+
+	/// zh: '最高月租'
+	String get maxRent => '最高月租';
+
+	/// zh: '请输入数字'
+	String get rentInvalid => '请输入数字';
+
+	/// zh: '清空筛选'
+	String get clearFilters => '清空筛选';
+
+	/// zh: '$name的封面'
+	String coverOf({required Object name}) => '${name}的封面';
 }
 
 // Path: groupList
@@ -919,6 +960,30 @@ class Translations$enums$zh {
 	late final Translations$enums$spaceTag$zh spaceTag = Translations$enums$spaceTag$zh._(_root);
 }
 
+// Path: listingsPage.sortOptions
+class Translations$listingsPage$sortOptions$zh {
+	Translations$listingsPage$sortOptions$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '最近更新'
+	String get recentlyUpdated => '最近更新';
+
+	/// zh: '月租'
+	String get monthlyRent => '月租';
+
+	/// zh: '综合评分'
+	String get overallRating => '综合评分';
+
+	/// zh: '建筑面积'
+	String get buildingArea => '建筑面积';
+
+	/// zh: '看房日期'
+	String get viewingDate => '看房日期';
+}
+
 // Path: enums.rentalType
 class Translations$enums$rentalType$zh {
 	Translations$enums$rentalType$zh._(this._root);
@@ -1219,6 +1284,24 @@ extension on Translations {
 			'listingsPage.ungrouped' => '未分组',
 			'listingsPage.noMatchingListings' => '没有符合条件的房源',
 			'listingsPage.loadFailed' => '加载失败',
+			'listingsPage.search' => '搜索名称或地址',
+			'listingsPage.sort' => '排序',
+			'listingsPage.sortOptions.recentlyUpdated' => '最近更新',
+			'listingsPage.sortOptions.monthlyRent' => '月租',
+			'listingsPage.sortOptions.overallRating' => '综合评分',
+			'listingsPage.sortOptions.buildingArea' => '建筑面积',
+			'listingsPage.sortOptions.viewingDate' => '看房日期',
+			'listingsPage.sortSwitchHighToLow' => '切换为从高到低',
+			'listingsPage.sortSwitchLowToHigh' => '切换为从低到高',
+			'listingsPage.sortSwitchNewestFirst' => '切换为从近到远',
+			'listingsPage.sortSwitchOldestFirst' => '切换为从远到近',
+			'listingsPage.filters' => '筛选',
+			'listingsPage.filtersActive' => ({required Object count}) => '筛选（${count} 项）',
+			'listingsPage.minRent' => '最低月租',
+			'listingsPage.maxRent' => '最高月租',
+			'listingsPage.rentInvalid' => '请输入数字',
+			'listingsPage.clearFilters' => '清空筛选',
+			'listingsPage.coverOf' => ({required Object name}) => '${name}的封面',
 			'groupList.newGroup' => '新建分组',
 			'groupList.renameGroup' => '重命名分组',
 			'groupList.deleteGroup' => '删除分组',

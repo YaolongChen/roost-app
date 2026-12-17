@@ -1,12 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/database/app_database.dart';
+import 'package:roost/data/repositories/listing_repository.dart';
+import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_group_filter.dart';
+import 'package:roost/domain/listing_query.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/group_list_tab.dart';
 import 'package:roost/ui/listing_card.dart';
+import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_form_page.dart';
+import 'package:roost/ui/listing_value_format.dart';
 
 /// 房源页：导航栏下分「房源列表」和「分组列表」两个子 tab。
 class ListingsPage extends StatelessWidget {
@@ -32,7 +37,7 @@ class ListingsPage extends StatelessWidget {
   }
 }
 
-/// 房源列表：可按分组多选筛选（含「未分组」），右下角新建房源。
+/// 房源列表：搜索、排序，按分组、看房状态和月租区间筛选；右下角新建房源。
 class ListingListTab extends ConsumerStatefulWidget {
   const ListingListTab({super.key});
 
@@ -41,26 +46,94 @@ class ListingListTab extends ConsumerStatefulWidget {
 }
 
 class _ListingListTabState extends ConsumerState<ListingListTab> {
-  ListingGroupFilter _filter = const ListingGroupFilter();
+  late final TextEditingController _searchController;
+  late final TextEditingController _minRentController;
+  late final TextEditingController _maxRentController;
+  String? _minRentError;
+  String? _maxRentError;
+
+  /// 三种筛选默认收起，点「筛选」才展开，免得表头把列表挤得只剩一两张卡片。
+  bool _filtersExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final query = ref.read(listingQueryProvider);
+    _searchController = TextEditingController(text: query.search);
+    _minRentController = TextEditingController(text: _rentText(query.minRent));
+    _maxRentController = TextEditingController(text: _rentText(query.maxRent));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _minRentController.dispose();
+    _maxRentController.dispose();
+    super.dispose();
+  }
+
+  /// 按当前条件改出一个新的查询条件。
+  void _updateQuery(ListingQuery Function(ListingQuery query) change) {
+    ref.read(listingQueryProvider.notifier).update(change);
+  }
+
+  /// 月租输入变了：解析成数字写进查询条件；解析不了时提示，这一侧不筛选。
+  void _onRentChanged() {
+    final minText = _minRentController.text.trim();
+    final maxText = _maxRentController.text.trim();
+    final minRent = double.tryParse(minText);
+    final maxRent = double.tryParse(maxText);
+    setState(() {
+      _minRentError = _rentError(minText, minRent);
+      _maxRentError = _rentError(maxText, maxRent);
+    });
+    _updateQuery(
+      (query) => query.withRentRange(minRent: minRent, maxRent: maxRent),
+    );
+  }
+
+  String? _rentError(String text, double? value) {
+    return text.isNotEmpty && value == null
+        ? context.t.listingsPage.rentInvalid
+        : null;
+  }
+
+  void _clearFilters() {
+    _minRentController.clear();
+    _maxRentController.clear();
+    setState(() {
+      _minRentError = null;
+      _maxRentError = null;
+    });
+    _updateQuery((query) => query.withoutFilters());
+  }
 
   @override
   Widget build(BuildContext context) {
+    final query = ref.watch(effectiveListingQueryProvider);
     final listingsAsync = ref.watch(listingsProvider);
     final groupsAsync = ref.watch(groupsProvider);
     final linksAsync = ref.watch(listingGroupLinksProvider);
+    final coversAsync = ref.watch(coverMediaProvider);
     final Widget body;
-    if (listingsAsync.hasError || groupsAsync.hasError || linksAsync.hasError) {
+    if (listingsAsync.hasError ||
+        groupsAsync.hasError ||
+        linksAsync.hasError ||
+        coversAsync.hasError) {
       body = Center(child: Text(context.t.listingsPage.loadFailed));
     } else if (!listingsAsync.hasValue ||
         !groupsAsync.hasValue ||
-        !linksAsync.hasValue) {
+        !linksAsync.hasValue ||
+        !coversAsync.hasValue) {
       body = const Center(child: CircularProgressIndicator());
     } else {
       body = _buildContent(
         context,
+        query,
         listingsAsync.value!,
         groupsAsync.value!,
         linksAsync.value!,
+        coversAsync.value!,
       );
     }
 
@@ -79,9 +152,11 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
 
   Widget _buildContent(
     BuildContext context,
+    ListingQuery query,
     List<Listing> listings,
     List<Group> groups,
     List<ListingGroup> links,
+    List<MediaItem> covers,
   ) {
     final groupIdsByListing = <int, Set<int>>{};
     for (final link in links) {
@@ -89,36 +164,30 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
           .putIfAbsent(link.listingId, () => <int>{})
           .add(link.groupId);
     }
-    final knownGroupIds = {for (final group in groups) group.id};
-    final filter = _filter.retainingGroups(knownGroupIds);
-    final filteredListings = [
-      for (final listing in listings)
-        if (filter.matches(groupIdsByListing[listing.id] ?? const <int>{}))
-          listing,
-    ];
+    final coversByListing = {
+      for (final cover in covers) cover.listingId: cover.toDraft(),
+    };
+    final isFiltered = query.search.trim().isNotEmpty || query.hasFilter;
 
     return Column(
       children: [
-        if (groups.isNotEmpty || listings.isNotEmpty)
-          _GroupFilterBar(
-            groups: groups,
-            filter: filter,
-            onChanged: (next) => setState(() => _filter = next),
-          ),
+        _buildSearchRow(context),
+        _buildSortAndFilterRow(context, query),
+        if (_filtersExpanded) _buildFilterPanel(context, query, groups),
         Expanded(
-          child: filteredListings.isEmpty
+          child: listings.isEmpty
               ? Center(
                   child: Text(
-                    listings.isEmpty
-                        ? context.t.listingsPage.empty
-                        : context.t.listingsPage.noMatchingListings,
+                    isFiltered
+                        ? context.t.listingsPage.noMatchingListings
+                        : context.t.listingsPage.empty,
                   ),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(top: 8, bottom: 88),
-                  itemCount: filteredListings.length,
+                  itemCount: listings.length,
                   itemBuilder: (context, index) {
-                    final listing = filteredListings[index];
+                    final listing = listings[index];
                     final groupIds =
                         groupIdsByListing[listing.id] ?? const <int>{};
                     final groupNames = [
@@ -128,6 +197,7 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
                     return ListingCard(
                       listing: listing,
                       groupNames: groupNames,
+                      cover: coversByListing[listing.id],
                     );
                   },
                 ),
@@ -135,7 +205,195 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
       ],
     );
   }
+
+  Widget _buildSearchRow(BuildContext context) {
+    final labels = context.t.listingsPage;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: TextFormField(
+        controller: _searchController,
+        decoration: InputDecoration(
+          labelText: labels.search,
+          prefixIcon: const Icon(Icons.search),
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: (value) =>
+            _updateQuery((current) => current.copyWith(search: value)),
+      ),
+    );
+  }
+
+  Widget _buildSortAndFilterRow(BuildContext context, ListingQuery query) {
+    final labels = context.t.listingsPage;
+    final filterCount = query.filterCount;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 136,
+            child: DropdownButtonFormField<Object>(
+              initialValue: query.sort,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: labels.sort,
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final sort in ListingSort.values)
+                  DropdownMenuItem<Object>(
+                    value: sort,
+                    child: Text(_sortLabel(context, sort)),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value is ListingSort) {
+                  // 换排序字段时方向回到默认的从高到低（看房日期从近到远）。
+                  _updateQuery(
+                    (current) =>
+                        current.copyWith(sort: value, descending: true),
+                  );
+                }
+              },
+            ),
+          ),
+          IconButton(
+            onPressed: () => _updateQuery(
+              (current) => current.copyWith(descending: !current.descending),
+            ),
+            icon: Icon(
+              query.descending ? Icons.arrow_downward : Icons.arrow_upward,
+            ),
+            tooltip: _directionTooltip(context, query.sort, query.descending),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: () =>
+                setState(() => _filtersExpanded = !_filtersExpanded),
+            icon: Icon(
+              _filtersExpanded ? Icons.expand_less : Icons.expand_more,
+            ),
+            label: Text(
+              filterCount > 0
+                  ? labels.filtersActive(count: filterCount)
+                  : labels.filters,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterPanel(
+    BuildContext context,
+    ListingQuery query,
+    List<Group> groups,
+  ) {
+    return Column(
+      children: [
+        if (groups.isNotEmpty)
+          _GroupFilterBar(
+            groups: groups,
+            filter: query.groups,
+            onChanged: (next) =>
+                _updateQuery((current) => current.copyWith(groups: next)),
+          ),
+        _StatusFilterBar(
+          selected: query.viewingStatuses,
+          onChanged: (status, selected) => _updateQuery(
+            (current) => current.toggleViewingStatus(status, selected),
+          ),
+        ),
+        _buildRentRow(context, query),
+      ],
+    );
+  }
+
+  Widget _buildRentRow(BuildContext context, ListingQuery query) {
+    final labels = context.t.listingsPage;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextFormField(
+              controller: _minRentController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: labels.minRent,
+                errorText: _minRentError,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => _onRentChanged(),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+            child: Text('—'),
+          ),
+          Expanded(
+            child: TextFormField(
+              controller: _maxRentController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: labels.maxRent,
+                errorText: _maxRentError,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => _onRentChanged(),
+            ),
+          ),
+          if (query.hasFilter)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: TextButton(
+                onPressed: _clearFilters,
+                child: Text(labels.clearFilters),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
+
+/// 排序字段的界面文案。
+String _sortLabel(BuildContext context, ListingSort sort) {
+  final options = context.t.listingsPage.sortOptions;
+  return switch (sort) {
+    ListingSort.recentlyUpdated => options.recentlyUpdated,
+    ListingSort.monthlyRent => options.monthlyRent,
+    ListingSort.overallRating => options.overallRating,
+    ListingSort.buildingArea => options.buildingArea,
+    ListingSort.viewingDate => options.viewingDate,
+  };
+}
+
+/// 方向按钮的提示：说的是点下去会换成哪个方向，图标表示当前方向。
+String _directionTooltip(
+  BuildContext context,
+  ListingSort sort,
+  bool descending,
+) {
+  final labels = context.t.listingsPage;
+  final isDate =
+      sort == ListingSort.recentlyUpdated || sort == ListingSort.viewingDate;
+  if (isDate) {
+    return descending
+        ? labels.sortSwitchOldestFirst
+        : labels.sortSwitchNewestFirst;
+  }
+  return descending ? labels.sortSwitchLowToHigh : labels.sortSwitchHighToLow;
+}
+
+/// 月租输入框里的文字；没填时为空串。
+String _rentText(double? value) =>
+    value == null ? '' : formatListingNumber(value);
 
 /// 房源列表顶部的分组筛选：分组可多选，另有「未分组」。
 class _GroupFilterBar extends StatelessWidget {
@@ -169,6 +427,33 @@ class _GroupFilterBar extends StatelessWidget {
             selected: filter.includeUngrouped,
             onSelected: (selected) => onChanged(filter.setUngrouped(selected)),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 看房状态筛选：五个状态各一个标签，可多选。
+class _StatusFilterBar extends StatelessWidget {
+  const _StatusFilterBar({required this.selected, required this.onChanged});
+
+  final Set<ViewingStatus> selected;
+  final void Function(ViewingStatus status, bool selected) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final status in ViewingStatus.values)
+            FilterChip(
+              label: Text(status.label),
+              selected: selected.contains(status),
+              onSelected: (isSelected) => onChanged(status, isSelected),
+            ),
         ],
       ),
     );

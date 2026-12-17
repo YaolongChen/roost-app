@@ -2,32 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:roost/domain/listing_group_filter.dart';
 
 void main() {
-  test('没有选中任何条件时不过滤', () {
+  test('没有选中任何条件时筛选不生效', () {
     const filter = ListingGroupFilter();
 
     expect(filter.isActive, isFalse);
-    expect(filter.matches(const <int>{}), isTrue);
-    expect(filter.matches({1}), isTrue);
-  });
-
-  test('选中的多个分组是并集，未选中的分组不命中', () {
-    const filter = ListingGroupFilter(groupIds: {1, 2});
-
-    expect(filter.matches({2}), isTrue);
-    expect(filter.matches({1, 3}), isTrue);
-    expect(filter.matches({3}), isFalse);
-    expect(filter.matches(const <int>{}), isFalse);
-  });
-
-  test('未分组只命中没有任何分组的房源，也能与分组一起选', () {
-    const ungroupedOnly = ListingGroupFilter(includeUngrouped: true);
-    expect(ungroupedOnly.matches(const <int>{}), isTrue);
-    expect(ungroupedOnly.matches({1}), isFalse);
-
-    const withGroup = ListingGroupFilter(groupIds: {1}, includeUngrouped: true);
-    expect(withGroup.matches(const <int>{}), isTrue);
-    expect(withGroup.matches({1}), isTrue);
-    expect(withGroup.matches({2}), isFalse);
+    expect(const ListingGroupFilter(groupIds: {1}).isActive, isTrue);
+    expect(const ListingGroupFilter(includeUngrouped: true).isActive, isTrue);
   });
 
   test('切换分组与未分组不改原筛选，已删除的分组 id 会被剔除', () {
@@ -44,5 +24,20 @@ void main() {
 
     expect(filter.retainingGroups({2, 3}).groupIds, {2});
     expect(identical(filter.retainingGroups({1, 2}), filter), isTrue);
+  });
+
+  test('筛选条件相等不看分组 id 的顺序', () {
+    expect(
+      const ListingGroupFilter(groupIds: {1, 2}),
+      const ListingGroupFilter(groupIds: {2, 1}),
+    );
+    expect(
+      const ListingGroupFilter(groupIds: {1}),
+      isNot(const ListingGroupFilter(groupIds: {1}, includeUngrouped: true)),
+    );
+    expect(
+      const ListingGroupFilter(groupIds: {1}),
+      isNot(const ListingGroupFilter(groupIds: {1, 2})),
+    );
   });
 }

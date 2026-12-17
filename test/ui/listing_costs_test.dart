@@ -213,6 +213,10 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> openListing(String name) async {
+      // 列表顶部的搜索和排序占了高度，列表会滚动：先滚回顶部，
+      // 免得目标卡片已经被懒加载卸载。
+      await tester.drag(find.byType(ListView), const Offset(0, 300));
+      await tester.pumpAndSettle();
       final finder = find.text(name);
       await tester.ensureVisible(finder);
       await tester.pumpAndSettle();
