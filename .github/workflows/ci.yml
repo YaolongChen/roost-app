@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
 
+# 与 Flutter 3.50.3 的 flutter.ndkVersion 一致；升级 Flutter 时同步更新。
+env:
+  ANDROID_NDK_VERSION: 28.2.13676358
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -52,6 +56,15 @@ jobs:
           key: gradle-build-cache-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             gradle-build-cache-${{ runner.os }}-
+
+      # NDK 装在 Android SDK 目录里，不包含在上面的 ~/.gradle 缓存中。
+      # 不单独缓存的话，每次构建 Android 都会重新下载并解压约 2 GB 的 NDK。
+      - name: 缓存 Android NDK
+        if: github.event_name == 'push' || steps.android_changes.outputs.needed == 'true'
+        uses: actions/cache@v6
+        with:
+          path: /usr/local/lib/android/sdk/ndk/${{ env.ANDROID_NDK_VERSION }}
+          key: ndk-${{ runner.os }}-${{ runner.arch }}-${{ env.ANDROID_NDK_VERSION }}
 
       - name: 安装依赖
         run: flutter pub get
