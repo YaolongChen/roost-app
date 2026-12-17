@@ -105,7 +105,7 @@ void _paintStroke(ui.Canvas canvas, SketchStroke stroke) {
   canvas.drawPath(path, paint);
 }
 
-/// 画一段尺寸文字，[SketchLabel.x]、[SketchLabel.y] 是文字左上角。
+/// 画一段尺寸文字，[SketchLabel.position] 是文字左上角。
 void _paintLabel(ui.Canvas canvas, SketchLabel label) {
   final painter = TextPainter(
     text: TextSpan(
@@ -114,5 +114,5 @@ void _paintLabel(ui.Canvas canvas, SketchLabel label) {
     ),
     textDirection: TextDirection.ltr,
   )..layout();
-  painter.paint(canvas, Offset(label.x, label.y));
+  painter.paint(canvas, Offset(label.position.x, label.position.y));
 }

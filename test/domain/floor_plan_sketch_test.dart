@@ -58,7 +58,7 @@ void main() {
   test('清空把内容全部去掉，还能撤销回清空前的样子；空白草图清空不产生撤销步骤', () {
     final sketch = FloorPlanSketch();
     sketch.addStroke(SketchTool.pen, const [SketchPoint(1, 1)]);
-    sketch.addLabel('3.6m', x: 20, y: 30);
+    sketch.addLabel('3.6m', position: const SketchPoint(20, 30));
 
     sketch.clear();
 
@@ -83,13 +83,13 @@ void main() {
   test('插入的尺寸文字去掉首尾空白并记在指定位置，可以撤销和重做', () {
     final sketch = FloorPlanSketch();
 
-    sketch.addLabel('  3.6m  ', x: 120, y: 80);
+    sketch.addLabel('  3.6m  ', position: const SketchPoint(120, 80));
 
     expect(sketch.elements, hasLength(1));
     final label = sketch.elements.single as SketchLabel;
     expect(label.text, '3.6m');
-    expect(label.x, 120);
-    expect(label.y, 80);
+    expect(label.position.x, 120);
+    expect(label.position.y, 80);
 
     sketch.undo();
     expect(sketch.isEmpty, isTrue);
@@ -100,7 +100,7 @@ void main() {
   test('空白文字和没有点的一笔不记入草图，也不占撤销步骤', () {
     final sketch = FloorPlanSketch();
 
-    sketch.addLabel('   ', x: 1, y: 1);
+    sketch.addLabel('   ', position: const SketchPoint(1, 1));
     sketch.addStroke(SketchTool.pen, const []);
 
     expect(sketch.isEmpty, isTrue);

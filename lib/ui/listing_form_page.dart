@@ -1145,14 +1145,13 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
 
   Widget _buildMediaEditor(BuildContext context) {
     final theme = Theme.of(context);
-    final photoAndVideoIndexes = [
-      for (var i = 0; i < _draft.media.length; i++)
-        if (_draft.media[i].kind != MediaKind.floorPlan) i,
-    ];
-    final floorPlanIndexes = [
-      for (var i = 0; i < _draft.media.length; i++)
-        if (_draft.media[i].kind == MediaKind.floorPlan) i,
-    ];
+    // 照片视频和草图分成两个列表：先按类型把下标分到两边。
+    final photoAndVideoIndexes = <int>[];
+    final floorPlanIndexes = <int>[];
+    for (var i = 0; i < _draft.media.length; i++) {
+      final isFloorPlan = _draft.media[i].kind == MediaKind.floorPlan;
+      (isFloorPlan ? floorPlanIndexes : photoAndVideoIndexes).add(i);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

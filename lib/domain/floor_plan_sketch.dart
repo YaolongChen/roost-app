@@ -26,13 +26,12 @@ class SketchStroke extends SketchElement {
   final List<SketchPoint> points;
 }
 
-/// 白板上的一段尺寸文字，位置是文字左上角。
+/// 白板上的一段尺寸文字，[position] 是文字左上角。
 class SketchLabel extends SketchElement {
-  const SketchLabel({required this.text, required this.x, required this.y});
+  const SketchLabel({required this.text, required this.position});
 
   final String text;
-  final double x;
-  final double y;
+  final SketchPoint position;
 }
 
 /// 白板上正在画的一张户型草图。
@@ -67,12 +66,12 @@ class FloorPlanSketch {
   }
 
   /// 在指定位置插入一段尺寸文字；空白文字不算数，也不占撤销步骤。
-  void addLabel(String text, {required double x, required double y}) {
+  void addLabel(String text, {required SketchPoint position}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) {
       return;
     }
-    _apply([..._elements, SketchLabel(text: trimmed, x: x, y: y)]);
+    _apply([..._elements, SketchLabel(text: trimmed, position: position)]);
   }
 
   /// 退掉最近一步；没有可退的内容时什么都不做。

@@ -228,7 +228,7 @@ class _FloorPlanSketchPageState extends ConsumerState<FloorPlanSketchPage> {
     }
     final point = _toSketchPoint(local, scale);
     setState(() {
-      _sketch.addLabel(text, x: point.x, y: point.y);
+      _sketch.addLabel(text, position: point);
       _pendingText = null;
     });
   }
