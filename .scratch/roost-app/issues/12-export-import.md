@@ -34,10 +34,10 @@
 
 ### 验证
 - `flutter pub get --offline`：通过
-- `dart run slang`、`dart run build_runner build`：生成物已提交；合并 `spec/roost-app`（592fdc7）后重跑两者，`git status --porcelain` 为空
-- `dart format --output=none --set-exit-if-changed lib test`：通过（86 files, 0 changed）
+- `dart run slang`、`dart run build_runner build`：生成物已提交；合并最新 `spec/roost-app`（9cd07b6，含票 11、13）后重跑两者，`git status --porcelain` 为空
+- `dart format --output=none --set-exit-if-changed lib test`：通过（92 files, 0 changed）
 - `flutter analyze --no-pub`：No issues found
-- `flutter test --no-pub`：161 个用例全部通过（合并前 149：原 131 + 本票新增 18；合并票 13 后新增 12 个，共 161）
+- `flutter test --no-pub`：181 个用例全部通过（本票完成时 149：原 131 + 本票新增 18；合并票 13 后 161；合并票 11 后 181）
 - 本票新增测试：
   - `test/data/backup_service_test.dart`（8 条）：导出格式/版本/枚举 key/媒体条目；9 表 + 媒体字节整体覆盖往返；版本不兼容（0/2/999 与直接构造包）拒绝且原数据不变；损坏 ZIP/缺清单/清单损坏/非法条目名（绝对路径与 `..`）/未知枚举/孤儿关联/清单非法媒体路径/缺媒体条目分类拒绝；导出缺媒体失败；合并覆盖计数/按 ID 覆盖房源与媒体/分组重名合并与 id 冲突重映射/子表与关联主键冲突/旧文件清理；无冲突合并计数为 0 与按名称复用分组；导入后新建记录不撞 id。
   - `test/data/media_file_store_test.dart`（+3 条）：`writeAt` 写回/覆盖/拒绝逃逸路径；`clearMedia` 只清 media 目录。
