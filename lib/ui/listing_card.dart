@@ -21,6 +21,8 @@ class ListingCard extends ConsumerWidget {
     required this.listing,
     this.groupNames = const [],
     this.cover,
+    this.compareSelected = false,
+    this.onToggleCompare,
   });
 
   final Listing listing;
@@ -28,6 +30,12 @@ class ListingCard extends ConsumerWidget {
 
   /// 封面照片；没有封面时显示占位图标。
   final MediaDraft? cover;
+
+  /// 是否已勾选进对比篮。
+  final bool compareSelected;
+
+  /// 勾选或取消对比；为空时不显示可操作的勾选框。
+  final VoidCallback? onToggleCompare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,14 +50,43 @@ class ListingCard extends ConsumerWidget {
         leading: SizedBox(
           width: 72,
           height: 72,
-          child: coverMedia == null
-              ? const MediaPlaceholder(kind: MediaKind.photo)
-              : MediaThumbnail(
-                  media: coverMedia,
-                  semanticLabel: context.t.listingsPage.coverOf(
-                    name: listing.name,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: coverMedia == null
+                    ? const MediaPlaceholder(kind: MediaKind.photo)
+                    : MediaThumbnail(
+                        media: coverMedia,
+                        semanticLabel: context.t.listingsPage.coverOf(
+                          name: listing.name,
+                        ),
+                      ),
+              ),
+              Positioned(
+                left: 0,
+                top: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface
+                        .withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Tooltip(
+                    message: _compareLabel(context),
+                    child: Checkbox(
+                      value: compareSelected,
+                      semanticLabel: _compareLabel(context),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      onChanged: onToggleCompare == null
+                          ? null
+                          : (_) => onToggleCompare!(),
+                    ),
                   ),
                 ),
+              ),
+            ],
+          ),
         ),
         title: Row(
           children: [
@@ -110,6 +147,13 @@ class ListingCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// 对比勾选框的提示与语义标签，带上房源名称便于区分。
+  String _compareLabel(BuildContext context) {
+    return compareSelected
+        ? context.t.comparison.deselectListing(name: listing.name)
+        : context.t.comparison.selectListing(name: listing.name);
   }
 
   /// 地址；没填或只有空白时显示「未定位」。

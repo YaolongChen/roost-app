@@ -14,6 +14,7 @@ import 'package:roost/data/media/media_importer.dart';
 import 'package:roost/data/media/media_source.dart';
 import 'package:roost/data/media/video_thumbnailer.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
+import 'package:roost/domain/listing_comparison.dart';
 import 'package:roost/domain/listing_query.dart';
 import 'package:roost/domain/recent_field_values.dart';
 
@@ -123,6 +124,66 @@ final groupsProvider = StreamProvider<List<Group>>(
 final listingGroupLinksProvider = StreamProvider<List<ListingGroup>>(
   (ref) => ref.watch(listingRepositoryProvider).watchListingGroups(),
 );
+
+/// 全部房源的 id，不受当前搜索、排序和筛选影响；对比篮用它剔除已删除的房源。
+final listingIdsProvider = StreamProvider<Set<int>>(
+  (ref) => ref
+      .watch(listingRepositoryProvider)
+      .watchListings(const ListingQuery())
+      .map((listings) => {for (final listing in listings) listing.id}),
+);
+
+/// 对比篮（只在内存里，不落库）：按勾选顺序保存要对比的房源 id。
+class CompareBasketNotifier extends Notifier<List<int>> {
+  @override
+  List<int> build() => const [];
+
+  /// 勾选或取消一套房源；对比篮满时返回 false，不加入。
+  bool toggle(int listingId) {
+    if (state.contains(listingId)) {
+      state = [
+        for (final id in state)
+          if (id != listingId) id,
+      ];
+      return true;
+    }
+    if (state.length >= comparisonBasketLimit) {
+      return false;
+    }
+    state = [...state, listingId];
+    return true;
+  }
+
+  /// 从对比篮里移出一套房源。
+  void remove(int listingId) {
+    if (!state.contains(listingId)) {
+      return;
+    }
+    state = [
+      for (final id in state)
+        if (id != listingId) id,
+    ];
+  }
+}
+
+final compareBasketProvider =
+    NotifierProvider<CompareBasketNotifier, List<int>>(
+      CompareBasketNotifier.new,
+    );
+
+/// 当前有效的对比篮：已删除房源的 id 被剔除，不显示幽灵列。
+final effectiveCompareBasketProvider = Provider<List<int>>((ref) {
+  final basket = ref.watch(compareBasketProvider);
+  final existing = ref.watch(listingIdsProvider).value;
+  if (existing == null) {
+    return basket;
+  }
+  final retained = [
+    for (final id in basket)
+      if (existing.contains(id)) id,
+  ];
+  return retained.length == basket.length ? basket : retained;
+});
 
 /// 录入表单的「最近用过的值」：取自最近更新的房源，不另存预设。
 final recentFieldValuesProvider = FutureProvider.autoDispose<RecentFieldValues>(
