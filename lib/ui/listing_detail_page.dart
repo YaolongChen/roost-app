@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
-import 'package:roost/domain/derived_metrics.dart';
-import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/domain/listing_location.dart';
 import 'package:roost/domain/media_gallery.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
+import 'package:roost/ui/cost_metrics_format.dart';
 import 'package:roost/ui/group_labels.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
+import 'package:roost/ui/listing_field_format.dart';
 import 'package:roost/ui/listing_field_labels.dart';
 import 'package:roost/ui/listing_form_page.dart';
 import 'package:roost/ui/listing_value_format.dart';
@@ -217,73 +217,16 @@ class _CostMetricsCard extends StatelessWidget {
           children: [
             _DetailRow(
               label: context.t.listingDetail.monthlyTotalCost,
-              value: _monthlyValue(context),
+              value: monthlyTotalCostText(context, draft),
             ),
             _DetailRow(
               label: context.t.listingDetail.firstMonthTotalCost,
-              value: _firstMonthValue(context),
+              value: firstMonthTotalCostText(context, draft),
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _monthlyValue(BuildContext context) {
-    final result = monthlyTotalCost(draft);
-    return switch (result) {
-      UnavailableTotalCost(:final missing) => _unavailable(context, missing),
-      ComputedMonthlyCost(:final amount, :final includesUtilities) =>
-        includesUtilities
-            ? _money(context, amount)
-            : '${_money(context, amount)}（${context.t.listingDetail.utilitiesNotIncluded}）',
-      ComputedTotalCost(:final amount) => _money(context, amount),
-    };
-  }
-
-  String _firstMonthValue(BuildContext context) {
-    final result = firstMonthTotalCost(draft);
-    return switch (result) {
-      UnavailableTotalCost(:final missing) => _unavailable(context, missing),
-      ComputedTotalCost(:final amount) => _money(context, amount),
-    };
-  }
-
-  String _money(BuildContext context, double amount) =>
-      '${formatListingMoney(amount)} ${context.t.units.yuan}';
-
-  String _unavailable(BuildContext context, List<MissingCostInput> missing) {
-    final items = [for (final gap in missing) _missingText(context, gap)];
-    return '${context.t.listingDetail.uncomputable}'
-        '（${context.t.listingDetail.missingPrefix}${items.join('、')}）';
-  }
-
-  String _missingText(BuildContext context, MissingCostInput gap) {
-    return switch (gap) {
-      MissingCostField(:final field) => _fieldText(context, field),
-      MissingExtraFeeInput(:final name, :final part) => _extraFeeText(
-        context,
-        name,
-        part,
-      ),
-    };
-  }
-
-  String _fieldText(BuildContext context, CostField field) {
-    // CostField 的枚举名与字段登记表的键一致。
-    return listingFieldLabel(field.name);
-  }
-
-  String _extraFeeText(BuildContext context, String? name, ExtraFeePart part) {
-    final trimmed = name?.trim() ?? '';
-    final feeName = trimmed.isEmpty
-        ? context.t.listingDetail.unnamedExtraFee
-        : trimmed;
-    final partLabel = switch (part) {
-      ExtraFeePart.amount => context.t.fields.extraFeeAmount,
-      ExtraFeePart.period => context.t.fields.extraFeePeriod,
-    };
-    return '「$feeName」的$partLabel';
   }
 }
 
@@ -318,7 +261,7 @@ class _DetailSection extends StatelessWidget {
           children.add(
             _DetailRow(
               label: listingFieldLabel(field.key),
-              value: _fieldValue(context, field),
+              value: listingFieldValueText(context, field, draft),
             ),
           );
         case ListingLocationEntry():
@@ -381,44 +324,6 @@ class _DetailSection extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _fieldValue(BuildContext context, ListingFieldSpec field) {
-    final notFilled = context.t.common.notFilled;
-    final value = field.read(draft);
-    switch (field.kind) {
-      case ListingFieldKind.text:
-        final text = (value as String?)?.trim() ?? '';
-        return text.isEmpty ? notFilled : text;
-      case ListingFieldKind.integer:
-        if (value == null) {
-          return notFilled;
-        }
-        final unit = listingUnitLabel(field.unitKey);
-        return unit == null ? '$value' : '$value $unit';
-      case ListingFieldKind.real:
-        if (value == null) {
-          return notFilled;
-        }
-        final number = formatListingNumber(value as double);
-        final unit = listingUnitLabel(field.unitKey);
-        return unit == null ? number : '$number $unit';
-      case ListingFieldKind.boolean:
-        if (value == null) {
-          return notFilled;
-        }
-        return (value as bool) ? context.t.common.yes : context.t.common.no;
-      case ListingFieldKind.date:
-        if (value == null) {
-          return notFilled;
-        }
-        return formatListingDate(value as DateTime);
-      case ListingFieldKind.enumeration:
-        if (value == null) {
-          return notFilled;
-        }
-        return keyedEnumLabel(value as KeyedEnum);
-    }
   }
 }
 

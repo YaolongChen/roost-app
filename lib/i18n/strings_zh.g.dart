@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$media$zh media = Translations$media$zh._(_root);
 	late final Translations$floorPlan$zh floorPlan = Translations$floorPlan$zh._(_root);
 	late final Translations$listingDelete$zh listingDelete = Translations$listingDelete$zh._(_root);
+	late final Translations$comparison$zh comparison = Translations$comparison$zh._(_root);
 	late final Translations$enums$zh enums = Translations$enums$zh._(_root);
 }
 
@@ -938,6 +939,51 @@ class Translations$listingDelete$zh {
 	String get filesFailed => '房源已删除，但它的媒体文件没有清理干净';
 }
 
+// Path: comparison
+class Translations$comparison$zh {
+	Translations$comparison$zh._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// zh: '对比'
+	String get title => '对比';
+
+	/// zh: '对比 ($count)'
+	String open({required Object count}) => '对比 (${count})';
+
+	/// zh: '将「$name」加入对比'
+	String selectListing({required Object name}) => '将「${name}」加入对比';
+
+	/// zh: '将「$name」移出对比'
+	String deselectListing({required Object name}) => '将「${name}」移出对比';
+
+	/// zh: '最多只能对比 4 套房源'
+	String get limitReached => '最多只能对比 4 套房源';
+
+	/// zh: '至少选 2 套'
+	String get atLeastTwo => '至少选 2 套';
+
+	/// zh: '只看差异'
+	String get differencesOnly => '只看差异';
+
+	/// zh: '隐藏全空'
+	String get hideAllEmpty => '隐藏全空';
+
+	/// zh: '加载失败'
+	String get loadFailed => '加载失败';
+
+	/// zh: '有 $count 张照片'
+	String photosCount({required Object count}) => '有 ${count} 张照片';
+
+	/// zh: '有 $count 段视频'
+	String videosCount({required Object count}) => '有 ${count} 段视频';
+
+	/// zh: '有 $count 张户型草图'
+	String floorPlansCount({required Object count}) => '有 ${count} 张户型草图';
+}
+
 // Path: enums
 class Translations$enums$zh {
 	Translations$enums$zh._(this._root);
@@ -1517,6 +1563,18 @@ extension on Translations {
 			'listingDelete.cancel' => '取消',
 			'listingDelete.failed' => '删除失败',
 			'listingDelete.filesFailed' => '房源已删除，但它的媒体文件没有清理干净',
+			'comparison.title' => '对比',
+			'comparison.open' => ({required Object count}) => '对比 (${count})',
+			'comparison.selectListing' => ({required Object name}) => '将「${name}」加入对比',
+			'comparison.deselectListing' => ({required Object name}) => '将「${name}」移出对比',
+			'comparison.limitReached' => '最多只能对比 4 套房源',
+			'comparison.atLeastTwo' => '至少选 2 套',
+			'comparison.differencesOnly' => '只看差异',
+			'comparison.hideAllEmpty' => '隐藏全空',
+			'comparison.loadFailed' => '加载失败',
+			'comparison.photosCount' => ({required Object count}) => '有 ${count} 张照片',
+			'comparison.videosCount' => ({required Object count}) => '有 ${count} 段视频',
+			'comparison.floorPlansCount' => ({required Object count}) => '有 ${count} 张户型草图',
 			'enums.rentalType.whole' => '整租',
 			'enums.rentalType.shared' => '合租',
 			'enums.rentalType.studio' => '开间',

@@ -8,6 +8,7 @@ import 'package:roost/domain/listing_query.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/group_list_tab.dart';
+import 'package:roost/ui/comparison_page.dart';
 import 'package:roost/ui/listing_card.dart';
 import 'package:roost/ui/listing_enum_labels.dart';
 import 'package:roost/ui/listing_form_page.dart';
@@ -115,6 +116,7 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
     final groupsAsync = ref.watch(groupsProvider);
     final linksAsync = ref.watch(listingGroupLinksProvider);
     final coversAsync = ref.watch(coverMediaProvider);
+    final selectedIds = ref.watch(effectiveCompareBasketProvider);
     final Widget body;
     if (listingsAsync.hasError ||
         groupsAsync.hasError ||
@@ -134,11 +136,15 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
         groupsAsync.value!,
         linksAsync.value!,
         coversAsync.value!,
+        selectedIds,
       );
     }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      bottomNavigationBar: selectedIds.isEmpty
+          ? null
+          : _buildCompareBar(context, selectedIds),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const ListingFormPage()),
@@ -157,6 +163,7 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
     List<Group> groups,
     List<ListingGroup> links,
     List<MediaItem> covers,
+    List<int> selectedIds,
   ) {
     final groupIdsByListing = <int, Set<int>>{};
     for (final link in links) {
@@ -198,11 +205,57 @@ class _ListingListTabState extends ConsumerState<ListingListTab> {
                       listing: listing,
                       groupNames: groupNames,
                       cover: coversByListing[listing.id],
+                      compareSelected: selectedIds.contains(listing.id),
+                      onToggleCompare: () => _toggleCompare(listing),
                     );
                   },
                 ),
         ),
       ],
+    );
+  }
+
+  /// 勾选或取消一套房源加入对比篮；已满 4 套时提示且不加入。
+  void _toggleCompare(Listing listing) {
+    final added = ref.read(compareBasketProvider.notifier).toggle(listing.id);
+    if (!added) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t.comparison.limitReached)),
+      );
+    }
+  }
+
+  /// 打开对比页；少于 2 套时只提示，不进入。
+  void _openCompare(List<int> selectedIds) {
+    if (selectedIds.length < 2) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.t.comparison.atLeastTwo)));
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ComparisonPage(listingIds: selectedIds),
+      ),
+    );
+  }
+
+  Widget _buildCompareBar(BuildContext context, List<int> selectedIds) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      elevation: 2,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: FilledButton.icon(
+            onPressed: () => _openCompare(selectedIds),
+            icon: const Icon(Icons.compare_arrows),
+            label: Text(context.t.comparison.open(count: selectedIds.length)),
+          ),
+        ),
+      ),
     );
   }
 

@@ -12,6 +12,7 @@ Future<void> confirmAndDeleteListing(
   // 弹窗期间这张卡片可能已经从列表里消失；ref 在控件卸载后不能再用，先把依赖拿到手。
   final repository = ref.read(listingRepositoryProvider);
   final mediaFileStore = ref.read(mediaFileStoreProvider);
+  final compareBasket = ref.read(compareBasketProvider.notifier);
   final failedMessage = context.t.listingDelete.failed;
   final filesFailedMessage = context.t.listingDelete.filesFailed;
 
@@ -46,6 +47,7 @@ Future<void> confirmAndDeleteListing(
     }
     return;
   }
+  compareBasket.remove(listingId);
 
   // 房源和子记录已经删掉；文件清理失败只提示，不再当成整条删除失败。
   try {
