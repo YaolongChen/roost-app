@@ -182,6 +182,8 @@
     "nameRequired": "请填写房源名称",
     "saveFailed": "保存失败",
     "filledPrefix": "已填",
+    "recentValues": "最近用过",
+    "recentValueTooltip": "最近用过的$field：$value",
     "addSource": "添加来源",
     "removeSource": "删除来源",
     "addExtraFee": "添加固定费用",
