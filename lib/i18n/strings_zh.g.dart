@@ -626,6 +626,12 @@ class Translations$listingForm$zh {
 	/// zh: '已填'
 	String get filledPrefix => '已填';
 
+	/// zh: '最近用过'
+	String get recentValues => '最近用过';
+
+	/// zh: '最近用过的$field：$value'
+	String recentValueTooltip({required Object field, required Object value}) => '最近用过的${field}：${value}';
+
 	/// zh: '添加来源'
 	String get addSource => '添加来源';
 
@@ -1474,6 +1480,8 @@ extension on Translations {
 			'listingForm.nameRequired' => '请填写房源名称',
 			'listingForm.saveFailed' => '保存失败',
 			'listingForm.filledPrefix' => '已填',
+			'listingForm.recentValues' => '最近用过',
+			'listingForm.recentValueTooltip' => ({required Object field, required Object value}) => '最近用过的${field}：${value}',
 			'listingForm.addSource' => '添加来源',
 			'listingForm.removeSource' => '删除来源',
 			'listingForm.addExtraFee' => '添加固定费用',

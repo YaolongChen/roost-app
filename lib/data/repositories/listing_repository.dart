@@ -7,6 +7,7 @@ import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/domain/listing_group_filter.dart';
 import 'package:roost/domain/listing_query.dart';
+import 'package:roost/domain/recent_field_values.dart';
 
 export 'package:roost/domain/listing_draft.dart';
 
@@ -226,6 +227,45 @@ class ListingRepository {
           (table) => OrderingTerm.desc(table.id),
         ]))
         .watch();
+  }
+
+  /// 录入表单的「最近用过的值」：取自最近更新的房源里已经填过的值。
+  ///
+  /// 房源按 updatedAt、id 从新到旧；来源平台按同一房源里来源的 position 顺序。
+  /// 不另存预设，每次需要时从房源表与来源表现取。
+  Future<RecentFieldValues> getRecentFieldValues() async {
+    final listings =
+        await (_db.select(_db.listings)..orderBy([
+              (table) => OrderingTerm.desc(table.updatedAt),
+              (table) => OrderingTerm.desc(table.id),
+            ]))
+            .get();
+    if (listings.isEmpty) {
+      return RecentFieldValues.empty;
+    }
+    final sources = await (_db.select(
+      _db.listingSources,
+    )..orderBy([(table) => OrderingTerm.asc(table.position)])).get();
+    final platformsByListing = <int, List<String?>>{};
+    for (final source in sources) {
+      platformsByListing
+          .putIfAbsent(source.listingId, () => <String?>[])
+          .add(source.platform);
+    }
+    return extractRecentFieldValues([
+      for (final listing in listings)
+        RecentListingValues(
+          depositMonths: listing.depositMonths,
+          paymentCycleMonths: listing.paymentCycleMonths,
+          waterBillingMethod: listing.waterBillingMethod,
+          waterUnitPrice: listing.waterUnitPrice,
+          electricityBillingMethod: listing.electricityBillingMethod,
+          electricityUnitPrice: listing.electricityUnitPrice,
+          agencyFeeType: listing.agencyFeeType,
+          agencyFeeValue: listing.agencyFeeValue,
+          sourcePlatforms: platformsByListing[listing.id] ?? const [],
+        ),
+    ]);
   }
 
   /// 分组筛选的命中条件：属于任一选中分组，或者（选了「未分组」时）不属于任何分组。

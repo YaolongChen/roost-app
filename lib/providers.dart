@@ -14,6 +14,7 @@ import 'package:roost/data/media/video_thumbnailer.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/listing_comparison.dart';
 import 'package:roost/domain/listing_query.dart';
+import 'package:roost/domain/recent_field_values.dart';
 
 /// 应用用的数据库；测试里换成内存数据库。
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -158,6 +159,11 @@ final effectiveCompareBasketProvider = Provider<List<int>>((ref) {
   ];
   return retained.length == basket.length ? basket : retained;
 });
+
+/// 录入表单的「最近用过的值」：取自最近更新的房源，不另存预设。
+final recentFieldValuesProvider = FutureProvider.autoDispose<RecentFieldValues>(
+  (ref) => ref.watch(listingRepositoryProvider).getRecentFieldValues(),
+);
 
 /// 系统定位；测试里换成假实现。
 final locationServiceProvider = Provider<LocationService>(
