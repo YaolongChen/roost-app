@@ -15,6 +15,7 @@ import 'package:roost/data/media/media_source.dart';
 import 'package:roost/data/media/video_thumbnailer.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/listing_query.dart';
+import 'package:roost/domain/recent_field_values.dart';
 
 /// 应用用的数据库；测试里换成内存数据库。
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -121,6 +122,11 @@ final groupsProvider = StreamProvider<List<Group>>(
 /// 全部房源与分组的关联，用于按分组筛选房源列表。
 final listingGroupLinksProvider = StreamProvider<List<ListingGroup>>(
   (ref) => ref.watch(listingRepositoryProvider).watchListingGroups(),
+);
+
+/// 录入表单的「最近用过的值」：取自最近更新的房源，不另存预设。
+final recentFieldValuesProvider = FutureProvider.autoDispose<RecentFieldValues>(
+  (ref) => ref.watch(listingRepositoryProvider).getRecentFieldValues(),
 );
 
 /// 系统定位；测试里换成假实现。
