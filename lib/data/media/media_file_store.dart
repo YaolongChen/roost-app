@@ -45,6 +45,27 @@ class MediaFileStore {
     return destination.relativePath;
   }
 
+  /// 把字节写到指定的相对路径，必要时创建父目录；同名文件会被覆盖。
+  ///
+  /// 导入备份时按导出时的相对路径写回媒体文件。路径逃出基准目录或含 `..`
+  /// 分段时抛 [ArgumentError]。
+  Future<void> writeAt(String relativePath, Uint8List bytes) async {
+    final file = await resolveFile(relativePath);
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes, flush: true);
+  }
+
+  /// 清空基准目录下的 media 目录，不动基准目录里的数据库等其它文件。
+  Future<void> clearMedia() async {
+    final rootDirectory = await root();
+    final mediaDirectory = Directory(
+      _absolutePath(rootDirectory.path, 'media'),
+    );
+    if (await mediaDirectory.exists()) {
+      await mediaDirectory.delete(recursive: true);
+    }
+  }
+
   /// 在 media 目录里挑一个还没被占用的新文件名。
   Future<_NewMediaFile> _newMediaFile(String extension) async {
     final rootDirectory = await root();
@@ -67,10 +88,7 @@ class MediaFileStore {
   /// 把相对路径解析成基准目录里的文件；路径逃出基准目录时抛 [ArgumentError]。
   Future<File> resolveFile(String relativePath) async {
     final rootPath = (await root()).path;
-    if (relativePath.trim().isEmpty ||
-        p.isAbsolute(relativePath) ||
-        p.posix.isAbsolute(relativePath) ||
-        p.windows.isAbsolute(relativePath)) {
+    if (!isSafeMediaRelativePath(relativePath)) {
       throw ArgumentError.value(relativePath, 'relativePath', '媒体文件只能放在基准目录里');
     }
     final path = _absolutePath(rootPath, relativePath);
@@ -105,6 +123,18 @@ class MediaFileStore {
   String _absolutePath(String rootPath, String relativePath) {
     return p.joinAll([rootPath, ...relativePath.split(RegExp(r'[\\/]'))]);
   }
+}
+
+/// 相对路径是否是安全的沙盒内路径：非空、不是绝对路径、不含 `..` 分段。
+bool isSafeMediaRelativePath(String relativePath) {
+  if (relativePath.trim().isEmpty ||
+      p.isAbsolute(relativePath) ||
+      p.posix.isAbsolute(relativePath) ||
+      p.windows.isAbsolute(relativePath)) {
+    return false;
+  }
+  final segments = relativePath.split(RegExp(r'[\\/]'));
+  return !segments.contains('..');
 }
 
 /// 沙盒里一个还没被占用的新媒体文件：相对路径加它对应的文件。
