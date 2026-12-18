@@ -10,6 +10,7 @@ import 'package:roost/domain/listing_draft.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
 import 'package:roost/domain/listing_location.dart';
+import 'package:roost/domain/recent_field_values.dart';
 import 'package:roost/i18n/strings.g.dart';
 import 'package:roost/providers.dart';
 import 'package:roost/ui/listing_detail_page.dart';
@@ -495,9 +496,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     final label = listingFieldLabel(field.key);
     switch (field.kind) {
       case ListingFieldKind.text:
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(
+        return _wrapField(
+          field,
+          TextFormField(
             controller: _controllers[field.key],
             decoration: InputDecoration(
               labelText: label,
@@ -512,9 +513,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.integer:
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(
+        return _wrapField(
+          field,
+          TextFormField(
             controller: _controllers[field.key],
             keyboardType: const TextInputType.numberWithOptions(signed: true),
             decoration: InputDecoration(
@@ -528,9 +529,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.real:
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(
+        return _wrapField(
+          field,
+          TextFormField(
             controller: _controllers[field.key],
             keyboardType: const TextInputType.numberWithOptions(
               decimal: true,
@@ -546,9 +547,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.enumeration:
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: DropdownButtonFormField<Object>(
+        return _wrapField(
+          field,
+          DropdownButtonFormField<Object>(
             initialValue: field.read(_draft),
             isExpanded: true,
             decoration: _dropdownDecoration(field, label),
@@ -564,9 +565,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.boolean:
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: DropdownButtonFormField<Object>(
+        return _wrapField(
+          field,
+          DropdownButtonFormField<Object>(
             initialValue: field.read(_draft),
             decoration: _dropdownDecoration(field, label),
             hint: Text(context.t.common.notFilled),
@@ -585,9 +586,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         );
       case ListingFieldKind.date:
         final date = field.read(_draft) as DateTime?;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(
+        return _wrapField(
+          field,
+          TextFormField(
             controller: _controllers[field.key],
             readOnly: true,
             decoration: InputDecoration(
@@ -605,6 +606,105 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
     }
+  }
+
+  /// 字段控件外层：只有支持快捷值的字段才挂「最近用过的值」，其余只加底部间距。
+  Widget _wrapField(ListingFieldSpec field, Widget control) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: recentFieldValueKeys.contains(field.key)
+          ? _withRecentValues(field, control)
+          : control,
+    );
+  }
+
+  /// 给目标字段控件加上「最近用过的值」快捷选择；没有快捷值时原样返回控件。
+  Widget _withRecentValues(ListingFieldSpec field, Widget control) {
+    final recent = ref.watch(recentFieldValuesProvider).value;
+    final values = (recent ?? RecentFieldValues.empty).valuesForField(
+      field.key,
+    );
+    if (values.isEmpty) {
+      return control;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        control,
+        _buildRecentValues(
+          context,
+          fieldLabel: listingFieldLabel(field.key),
+          values: values,
+          onSelected: (value) => _applyRecentValue(field, value),
+        ),
+      ],
+    );
+  }
+
+  /// 「最近用过」的一排快捷值；值可以是枚举、数字或平台文本。
+  Widget _buildRecentValues(
+    BuildContext context, {
+    required String fieldLabel,
+    required List<Object> values,
+    required void Function(Object value) onSelected,
+  }) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.t.listingForm.recentValues,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final value in values)
+                ActionChip(
+                  label: Text(_recentValueLabel(value)),
+                  tooltip: context.t.listingForm.recentValueTooltip(
+                    field: fieldLabel,
+                    value: _recentValueLabel(value),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onSelected(value),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 快捷值在控件和快捷项上的显示文本：与表单里已有格式一致。
+  String _recentValueLabel(Object value) {
+    return switch (value) {
+      KeyedEnum enumeration => keyedEnumLabel(enumeration),
+      double number => formatListingNumber(number),
+      int number => '$number',
+      _ => '$value',
+    };
+  }
+
+  /// 选中标量字段的快捷值：同步草稿和输入框/下拉显示。
+  void _applyRecentValue(ListingFieldSpec field, Object value) {
+    final controller = _controllers[field.key];
+    if (controller != null) {
+      controller.text = _recentValueLabel(value);
+    }
+    _updateField(field, value);
+  }
+
+  /// 选中来源平台的快捷值：只改这一行的平台，不动链接或备注。
+  void _applyRecentSourcePlatform(int index, String platform) {
+    _sourceControllers[index].platform.text = platform;
+    setState(() {
+      _draft.sources[index].platform = platform;
+    });
   }
 
   String? _rangeHelper(ListingFieldSpec field) {
@@ -722,6 +822,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   Widget _buildSourceEditor(BuildContext context, int index) {
     final controllers = _sourceControllers[index];
     final source = _draft.sources[index];
+    final recentPlatforms =
+        (ref.watch(recentFieldValuesProvider).value ?? RecentFieldValues.empty)
+            .sourcePlatforms;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
@@ -759,6 +862,14 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                   ),
                 ],
               ),
+              if (recentPlatforms.isNotEmpty)
+                _buildRecentValues(
+                  context,
+                  fieldLabel: listingFieldLabel('sourcePlatform'),
+                  values: recentPlatforms,
+                  onSelected: (value) =>
+                      _applyRecentSourcePlatform(index, value as String),
+                ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: controllers.linkOrNote,

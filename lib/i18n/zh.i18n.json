@@ -61,7 +61,34 @@
     "deleteTooltip": "删除分组「$name」"
   },
   "settingsPage": {
-    "title": "设置"
+    "title": "设置",
+    "exportBackup": "导出备份",
+    "exportBackupHint": "把全部数据和媒体打包成 ZIP，通过系统分享发出",
+    "importBackup": "导入备份",
+    "importBackupHint": "从 ZIP 备份文件恢复数据",
+    "exporting": "正在导出…",
+    "importing": "正在导入…",
+    "exportDone": "备份已生成并分享",
+    "exportFailed": "导出失败，请重试",
+    "importFailedTitle": "无法导入",
+    "importFailed": "导入失败，请重试",
+    "importDone": "导入完成",
+    "ok": "确定",
+    "importModeTitle": "导入备份",
+    "importModeMessage": "选择导入方式：\n整体覆盖：清空现有全部数据，再写入导入包的内容。\n合并：房源和媒体按 ID 覆盖，分组按名称合并。",
+    "importModeMerge": "合并",
+    "importModeReplace": "整体覆盖",
+    "cancel": "取消",
+    "mergeConfirmTitle": "合并导入",
+    "mergeConfirmMessage": "将覆盖 $listings 条房源、$media 条媒体，分组按名称合并。确定继续吗？",
+    "mergeConfirm": "确定",
+    "importErrorCorruptedZip": "无法读取导入文件：ZIP 文件已损坏或格式不正确。",
+    "importErrorMissingManifest": "导入包里缺少备份清单（backup.json），无法导入。",
+    "importErrorInvalidManifest": "备份清单损坏或缺少版本信息，无法导入。",
+    "importErrorUnsupportedVersion": "备份文件版本不兼容：文件版本为 $version，当前应用只支持版本 $supported。",
+    "importErrorInvalidEntryName": "导入包里有不合法的文件路径，已拒绝导入。",
+    "importErrorMissingMedia": "导入包缺少媒体文件，数据不完整，已拒绝导入。",
+    "importErrorInvalidData": "备份数据格式不正确或内容不完整，已拒绝导入。"
   },
   "sections": {
     "overview": "基础概况与区位",
@@ -182,6 +209,8 @@
     "nameRequired": "请填写房源名称",
     "saveFailed": "保存失败",
     "filledPrefix": "已填",
+    "recentValues": "最近用过",
+    "recentValueTooltip": "最近用过的$field：$value",
     "addSource": "添加来源",
     "removeSource": "删除来源",
     "addExtraFee": "添加固定费用",
@@ -281,6 +310,20 @@
     "cancel": "取消",
     "failed": "删除失败",
     "filesFailed": "房源已删除，但它的媒体文件没有清理干净"
+  },
+  "comparison": {
+    "title": "对比",
+    "open": "对比 ($count)",
+    "selectListing": "将「$name」加入对比",
+    "deselectListing": "将「$name」移出对比",
+    "limitReached": "最多只能对比 4 套房源",
+    "atLeastTwo": "至少选 2 套",
+    "differencesOnly": "只看差异",
+    "hideAllEmpty": "隐藏全空",
+    "loadFailed": "加载失败",
+    "photosCount": "有 $count 张照片",
+    "videosCount": "有 $count 段视频",
+    "floorPlansCount": "有 $count 张户型草图"
   },
   "enums": {
     "rentalType": {
