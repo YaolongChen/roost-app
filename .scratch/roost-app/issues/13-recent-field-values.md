@@ -55,7 +55,7 @@
 **Category:** enhancement
 **State:** wontfix（已实现）
 
-代理核对：实现已提交在集成分支 `spec/roost-app`（PR #36），待合并（尚未合并进 master）。`flutter analyze --no-pub` 无问题；`flutter test --no-pub` 185 个用例全部通过（含 `test/domain/recent_field_values_test.dart` 5 条、`test/data/recent_field_values_repository_test.dart` 4 条、`test/ui/listing_recent_values_test.dart` 5 条）；`dart format --output=none --set-exit-if-changed lib test` 通过；`dart run slang`、`dart run build_runner build` 生成物无新增差异。验收项逐条核对：9 个目标字段（付款方式、水电计费方式与单价、中介费类型与数值、房源来源平台）都能从最近用过的值快捷选择；快捷值取自最近更新的房源、不另存预设，无历史值时不影响正常录入；快捷值只是建议，仍可输入或另选其他值；界面缝测试覆盖先保存一条填过这些字段的房源再新建可选到上次值。实现与验收一致，按已实现关闭；代码审查后已去掉每字段 5 个的硬上限，与 spec 一致（见 Comments 的代码审查后的补充）。真机/模拟器点选与小屏/大字号换行视觉未验证（见 Comments 的未验证项）。
+代理核对：实现已随 PR #36 squash 合并进 master（`5902281`）；PR #36 的 `check` 通过（运行 50215579587，2 分 33 秒），合并后 master 的 CI 也通过（运行 50216013508，3 分 7 秒；CI 里的 Android 构建关掉，未构建 Android）。`flutter analyze --no-pub` 无问题；`flutter test --no-pub` 185 个用例全部通过（含 `test/domain/recent_field_values_test.dart` 5 条、`test/data/recent_field_values_repository_test.dart` 4 条、`test/ui/listing_recent_values_test.dart` 5 条）；`dart format --output=none --set-exit-if-changed lib test` 通过；`dart run slang`、`dart run build_runner build` 生成物无新增差异。验收项逐条核对：9 个目标字段（付款方式、水电计费方式与单价、中介费类型与数值、房源来源平台）都能从最近用过的值快捷选择；快捷值取自最近更新的房源、不另存预设，无历史值时不影响正常录入；快捷值只是建议，仍可输入或另选其他值；界面缝测试覆盖先保存一条填过这些字段的房源再新建可选到上次值。实现与验收一致，按已实现关闭；代码审查后已去掉每字段 5 个的硬上限，与 spec 一致（见 Comments 的代码审查后的补充）。真机/模拟器点选与小屏/大字号换行视觉未验证（见 Comments 的未验证项）。
 
 实现位置：
 

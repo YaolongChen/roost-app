@@ -65,7 +65,7 @@
 **Category:** enhancement
 **State:** wontfix（已实现）
 
-代理核对：实现已提交在集成分支 `spec/roost-app`（PR #36），待合并（尚未合并进 master）。`flutter analyze --no-pub` 无问题；`flutter test --no-pub` 185 个用例全部通过（含 `test/domain/listing_comparison_test.dart` 13 条与 `test/ui/comparison_test.dart` 9 条）；`dart format --output=none --set-exit-if-changed lib test` 通过；`dart run slang`、`dart run build_runner build` 生成物无新增差异。验收项逐条核对：列表里能勾选加入对比篮、底部按钮显示数量、超过 4 套不能再加通过；对比表按五个分区列出全部字段、未填显示「未填」、地址没有显示「未定位」通过；「只看差异」与「隐藏全空」规则及两者同时打开时全空行仍隐藏通过；月均总成本和首月总支出各占一行且算法与详情页一致通过；照片不显示图只显示张数通过；界面缝的「两套房源填不同字段，对比表显示差异行」测试通过。实现与验收一致，按已实现关闭；真机/模拟器界面交互与 Android/iOS 构建未验证（见 Comments）。
+代理核对：实现已随 PR #36 squash 合并进 master（`5902281`）；PR #36 的 `check` 通过（运行 50215579587，2 分 33 秒），合并后 master 的 CI 也通过（运行 50216013508，3 分 7 秒；CI 里的 Android 构建关掉，未构建 Android）。`flutter analyze --no-pub` 无问题；`flutter test --no-pub` 185 个用例全部通过（含 `test/domain/listing_comparison_test.dart` 13 条与 `test/ui/comparison_test.dart` 9 条）；`dart format --output=none --set-exit-if-changed lib test` 通过；`dart run slang`、`dart run build_runner build` 生成物无新增差异。验收项逐条核对：列表里能勾选加入对比篮、底部按钮显示数量、超过 4 套不能再加通过；对比表按五个分区列出全部字段、未填显示「未填」、地址没有显示「未定位」通过；「只看差异」与「隐藏全空」规则及两者同时打开时全空行仍隐藏通过；月均总成本和首月总支出各占一行且算法与详情页一致通过；照片不显示图只显示张数通过；界面缝的「两套房源填不同字段，对比表显示差异行」测试通过。实现与验收一致，按已实现关闭；真机/模拟器界面交互与 Android/iOS 构建未验证（见 Comments）。
 
 实现位置：
 
