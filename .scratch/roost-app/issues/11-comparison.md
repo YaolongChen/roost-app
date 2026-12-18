@@ -38,10 +38,11 @@
 
 - `flutter test --no-pub test/domain/listing_comparison_test.dart`：13 条通过（登记表生成全字段/来源/派生指标、全空、差异、显示过滤）。
 - `flutter test --no-pub test/ui/comparison_test.dart`：7 条通过（少于 2 套提示、上限 4 套、删除剔除失效 id、五个分区全字段与未填/未定位、两套不同字段的差异行与两个开关、派生指标与详情页一致、照片只显示张数）。
-- `flutter test --no-pub`：151 条全部通过（基线 131 + 新增 20）。
+- `flutter test --no-pub`：合并 `spec/roost-app` @`b8927dc`（票 13）后 163 条全部通过（原基线 131 + 本票新增 20 + 票 13 新增 12）。
 - `flutter analyze --no-pub`：No issues found。
 - `dart format --output=none --set-exit-if-changed lib test`：通过（0 changed）。
 - `dart run slang`：生成成功，重新运行后无新增差异。
+- 合并 `spec/roost-app` @`b8927dc`：仅 `lib/providers.dart` 与生成文件 `lib/i18n/strings.g.dart` 冲突；`providers.dart` 同时保留对比篮与票 13 的 `recentFieldValuesProvider`，`strings.g.dart` 由 `dart run slang` 重新生成；合并后重跑格式、分析与全量测试全绿。
 
 ### 未验证项
 
