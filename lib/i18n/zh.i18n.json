@@ -284,6 +284,20 @@
     "failed": "删除失败",
     "filesFailed": "房源已删除，但它的媒体文件没有清理干净"
   },
+  "comparison": {
+    "title": "对比",
+    "open": "对比 ($count)",
+    "selectListing": "将「$name」加入对比",
+    "deselectListing": "将「$name」移出对比",
+    "limitReached": "最多只能对比 4 套房源",
+    "atLeastTwo": "至少选 2 套",
+    "differencesOnly": "只看差异",
+    "hideAllEmpty": "隐藏全空",
+    "loadFailed": "加载失败",
+    "photosCount": "有 $count 张照片",
+    "videosCount": "有 $count 段视频",
+    "floorPlansCount": "有 $count 张户型草图"
+  },
   "enums": {
     "rentalType": {
       "whole": "整租",
