@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:roost/data/backup/backup_platform.dart';
+import 'package:roost/data/backup/backup_service.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/data/location/geolocator_location_service.dart';
 import 'package:roost/data/location/location_service.dart';
@@ -48,6 +50,29 @@ final mediaImporterProvider = Provider<MediaImporter>(
     ref.watch(mediaFileStoreProvider),
     ref.watch(videoThumbnailerProvider),
   ),
+);
+
+/// 备份 ZIP 的生成与导入。
+final backupServiceProvider = Provider<BackupService>(
+  (ref) => BackupService(
+    ref.watch(appDatabaseProvider),
+    ref.watch(mediaFileStoreProvider),
+  ),
+);
+
+/// 选择备份 ZIP 的平台边缘；测试里换成假实现。
+final backupFilePickerProvider = Provider<BackupFilePicker>(
+  (ref) => const FilePickerBackupFilePicker(),
+);
+
+/// 保存导出 ZIP 临时文件的平台边缘；测试里换成假实现。
+final backupTempFileWriterProvider = Provider<BackupTempFileWriter>(
+  (ref) => const PathProviderBackupTempFileWriter(),
+);
+
+/// 调起系统分享面板的平台边缘；测试里换成假实现。
+final backupSharerProvider = Provider<BackupSharer>(
+  (ref) => const SharePlusBackupSharer(),
 );
 
 /// 房源列表当前的查询条件：搜索词、排序和筛选。

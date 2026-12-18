@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:roost/app.dart';
+import 'package:roost/data/backup/backup_platform.dart';
 import 'package:roost/data/database/app_database.dart';
 import 'package:roost/data/location/location_service.dart';
 import 'package:roost/data/media/media_file_store.dart';
@@ -52,6 +53,9 @@ Future<RoostTestApp> pumpRoostApp(
   String? tiandituKey,
   MediaSource? mediaSource,
   VideoThumbnailer? videoThumbnailer,
+  BackupFilePicker? backupFilePicker,
+  BackupTempFileWriter? backupTempFileWriter,
+  BackupSharer? backupSharer,
 }) async {
   final database = AppDatabase(NativeDatabase.memory());
   final mediaDirectory = (await tester.runAsync(
@@ -82,6 +86,12 @@ Future<RoostTestApp> pumpRoostApp(
           mediaSourceProvider.overrideWithValue(mediaSource),
         if (videoThumbnailer != null)
           videoThumbnailerProvider.overrideWithValue(videoThumbnailer),
+        if (backupFilePicker != null)
+          backupFilePickerProvider.overrideWithValue(backupFilePicker),
+        if (backupTempFileWriter != null)
+          backupTempFileWriterProvider.overrideWithValue(backupTempFileWriter),
+        if (backupSharer != null)
+          backupSharerProvider.overrideWithValue(backupSharer),
       ],
       child: TranslationProvider(child: const RoostApp()),
     ),

@@ -250,6 +250,87 @@ class Translations$settingsPage$zh {
 
 	/// zh: '设置'
 	String get title => '设置';
+
+	/// zh: '导出备份'
+	String get exportBackup => '导出备份';
+
+	/// zh: '把全部数据和媒体打包成 ZIP，通过系统分享发出'
+	String get exportBackupHint => '把全部数据和媒体打包成 ZIP，通过系统分享发出';
+
+	/// zh: '导入备份'
+	String get importBackup => '导入备份';
+
+	/// zh: '从 ZIP 备份文件恢复数据'
+	String get importBackupHint => '从 ZIP 备份文件恢复数据';
+
+	/// zh: '正在导出…'
+	String get exporting => '正在导出…';
+
+	/// zh: '正在导入…'
+	String get importing => '正在导入…';
+
+	/// zh: '备份已生成并分享'
+	String get exportDone => '备份已生成并分享';
+
+	/// zh: '导出失败，请重试'
+	String get exportFailed => '导出失败，请重试';
+
+	/// zh: '无法导入'
+	String get importFailedTitle => '无法导入';
+
+	/// zh: '导入失败，请重试'
+	String get importFailed => '导入失败，请重试';
+
+	/// zh: '导入完成'
+	String get importDone => '导入完成';
+
+	/// zh: '确定'
+	String get ok => '确定';
+
+	/// zh: '导入备份'
+	String get importModeTitle => '导入备份';
+
+	/// zh: '选择导入方式： 整体覆盖：清空现有全部数据，再写入导入包的内容。 合并：房源和媒体按 ID 覆盖，分组按名称合并。'
+	String get importModeMessage => '选择导入方式：\n整体覆盖：清空现有全部数据，再写入导入包的内容。\n合并：房源和媒体按 ID 覆盖，分组按名称合并。';
+
+	/// zh: '合并'
+	String get importModeMerge => '合并';
+
+	/// zh: '整体覆盖'
+	String get importModeReplace => '整体覆盖';
+
+	/// zh: '取消'
+	String get cancel => '取消';
+
+	/// zh: '合并导入'
+	String get mergeConfirmTitle => '合并导入';
+
+	/// zh: '将覆盖 $listings 条房源、$media 条媒体，分组按名称合并。确定继续吗？'
+	String mergeConfirmMessage({required Object listings, required Object media}) => '将覆盖 ${listings} 条房源、${media} 条媒体，分组按名称合并。确定继续吗？';
+
+	/// zh: '确定'
+	String get mergeConfirm => '确定';
+
+	/// zh: '无法读取导入文件：ZIP 文件已损坏或格式不正确。'
+	String get importErrorCorruptedZip => '无法读取导入文件：ZIP 文件已损坏或格式不正确。';
+
+	/// zh: '导入包里缺少备份清单（backup.json），无法导入。'
+	String get importErrorMissingManifest => '导入包里缺少备份清单（backup.json），无法导入。';
+
+	/// zh: '备份清单损坏或缺少版本信息，无法导入。'
+	String get importErrorInvalidManifest => '备份清单损坏或缺少版本信息，无法导入。';
+
+	/// zh: '备份文件版本不兼容：文件版本为 $version，当前应用只支持版本 $supported。'
+	String importErrorUnsupportedVersion({required Object version, required Object supported}) => '备份文件版本不兼容：文件版本为 ${version}，当前应用只支持版本 ${supported}。';
+
+	/// zh: '导入包里有不合法的文件路径，已拒绝导入。'
+	String get importErrorInvalidEntryName => '导入包里有不合法的文件路径，已拒绝导入。';
+
+	/// zh: '导入包缺少媒体文件，数据不完整，已拒绝导入。'
+	String get importErrorMissingMedia => '导入包缺少媒体文件，数据不完整，已拒绝导入。';
+
+	/// zh: '备份数据格式不正确或内容不完整，已拒绝导入。'
+	String get importErrorInvalidData => '备份数据格式不正确或内容不完整，已拒绝导入。';
 }
 
 // Path: sections
@@ -1370,6 +1451,33 @@ extension on Translations {
 			'groupList.renameTooltip' => ({required Object name}) => '重命名分组「${name}」',
 			'groupList.deleteTooltip' => ({required Object name}) => '删除分组「${name}」',
 			'settingsPage.title' => '设置',
+			'settingsPage.exportBackup' => '导出备份',
+			'settingsPage.exportBackupHint' => '把全部数据和媒体打包成 ZIP，通过系统分享发出',
+			'settingsPage.importBackup' => '导入备份',
+			'settingsPage.importBackupHint' => '从 ZIP 备份文件恢复数据',
+			'settingsPage.exporting' => '正在导出…',
+			'settingsPage.importing' => '正在导入…',
+			'settingsPage.exportDone' => '备份已生成并分享',
+			'settingsPage.exportFailed' => '导出失败，请重试',
+			'settingsPage.importFailedTitle' => '无法导入',
+			'settingsPage.importFailed' => '导入失败，请重试',
+			'settingsPage.importDone' => '导入完成',
+			'settingsPage.ok' => '确定',
+			'settingsPage.importModeTitle' => '导入备份',
+			'settingsPage.importModeMessage' => '选择导入方式：\n整体覆盖：清空现有全部数据，再写入导入包的内容。\n合并：房源和媒体按 ID 覆盖，分组按名称合并。',
+			'settingsPage.importModeMerge' => '合并',
+			'settingsPage.importModeReplace' => '整体覆盖',
+			'settingsPage.cancel' => '取消',
+			'settingsPage.mergeConfirmTitle' => '合并导入',
+			'settingsPage.mergeConfirmMessage' => ({required Object listings, required Object media}) => '将覆盖 ${listings} 条房源、${media} 条媒体，分组按名称合并。确定继续吗？',
+			'settingsPage.mergeConfirm' => '确定',
+			'settingsPage.importErrorCorruptedZip' => '无法读取导入文件：ZIP 文件已损坏或格式不正确。',
+			'settingsPage.importErrorMissingManifest' => '导入包里缺少备份清单（backup.json），无法导入。',
+			'settingsPage.importErrorInvalidManifest' => '备份清单损坏或缺少版本信息，无法导入。',
+			'settingsPage.importErrorUnsupportedVersion' => ({required Object version, required Object supported}) => '备份文件版本不兼容：文件版本为 ${version}，当前应用只支持版本 ${supported}。',
+			'settingsPage.importErrorInvalidEntryName' => '导入包里有不合法的文件路径，已拒绝导入。',
+			'settingsPage.importErrorMissingMedia' => '导入包缺少媒体文件，数据不完整，已拒绝导入。',
+			'settingsPage.importErrorInvalidData' => '备份数据格式不正确或内容不完整，已拒绝导入。',
 			'sections.overview' => '基础概况与区位',
 			'sections.physical' => '房屋物理参数',
 			'sections.costs' => '费用与租约条款',
