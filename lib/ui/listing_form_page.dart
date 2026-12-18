@@ -496,7 +496,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     final label = listingFieldLabel(field.key);
     switch (field.kind) {
       case ListingFieldKind.text:
-        return _withRecentValues(
+        return _wrapField(
           field,
           TextFormField(
             controller: _controllers[field.key],
@@ -513,7 +513,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.integer:
-        return _withRecentValues(
+        return _wrapField(
           field,
           TextFormField(
             controller: _controllers[field.key],
@@ -529,7 +529,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.real:
-        return _withRecentValues(
+        return _wrapField(
           field,
           TextFormField(
             controller: _controllers[field.key],
@@ -547,7 +547,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.enumeration:
-        return _withRecentValues(
+        return _wrapField(
           field,
           DropdownButtonFormField<Object>(
             initialValue: field.read(_draft),
@@ -565,7 +565,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
         );
       case ListingFieldKind.boolean:
-        return _withRecentValues(
+        return _wrapField(
           field,
           DropdownButtonFormField<Object>(
             initialValue: field.read(_draft),
@@ -586,7 +586,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         );
       case ListingFieldKind.date:
         final date = field.read(_draft) as DateTime?;
-        return _withRecentValues(
+        return _wrapField(
           field,
           TextFormField(
             controller: _controllers[field.key],
@@ -608,32 +608,36 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     }
   }
 
-  /// 给字段控件加上「最近用过的值」快捷选择；这个字段没有快捷值时原样返回。
+  /// 字段控件外层：只有支持快捷值的字段才挂「最近用过的值」，其余只加底部间距。
+  Widget _wrapField(ListingFieldSpec field, Widget control) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: recentFieldValueKeys.contains(field.key)
+          ? _withRecentValues(field, control)
+          : control,
+    );
+  }
+
+  /// 给目标字段控件加上「最近用过的值」快捷选择；没有快捷值时原样返回控件。
   Widget _withRecentValues(ListingFieldSpec field, Widget control) {
     final recent = ref.watch(recentFieldValuesProvider).value;
     final values = (recent ?? RecentFieldValues.empty).valuesForField(
       field.key,
     );
     if (values.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: control,
-      );
+      return control;
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          control,
-          _buildRecentValues(
-            context,
-            fieldLabel: listingFieldLabel(field.key),
-            values: values,
-            onSelected: (value) => _applyRecentValue(field, value),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        control,
+        _buildRecentValues(
+          context,
+          fieldLabel: listingFieldLabel(field.key),
+          values: values,
+          onSelected: (value) => _applyRecentValue(field, value),
+        ),
+      ],
     );
   }
 

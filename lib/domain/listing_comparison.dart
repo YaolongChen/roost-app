@@ -11,16 +11,23 @@ const String monthlyTotalCostRowKey = 'monthlyTotalCost';
 const String firstMonthTotalCostRowKey = 'firstMonthTotalCost';
 
 /// 对比表里一行的类别。
+///
+/// 除 [field] 行用字段登记表里的键以外，其余行的稳定键由类别派生（[fixedKey]）。
 enum ListingComparisonRowKind {
-  field,
-  sources,
-  extraFees,
-  appliances,
-  pros,
-  cons,
-  media,
-  monthlyTotalCost,
-  firstMonthTotalCost,
+  field(null),
+  sources('sources'),
+  extraFees('extraFees'),
+  appliances('appliances'),
+  pros('pros'),
+  cons('cons'),
+  media('media'),
+  monthlyTotalCost(monthlyTotalCostRowKey),
+  firstMonthTotalCost(firstMonthTotalCostRowKey);
+
+  const ListingComparisonRowKind(this.fixedKey);
+
+  /// 固定行键；[field] 行的键来自对应的登记字段。
+  final String? fixedKey;
 }
 
 /// 对比表里的一行：来自字段登记表的标量字段，或清单类内容/派生指标。
@@ -41,24 +48,28 @@ class ListingComparisonRow {
   final ListingFieldSpec? field;
 }
 
+/// 构造固定键的对比行：键由 [ListingComparisonRowKind.fixedKey] 派生。
+ListingComparisonRow _fixedRow(
+  ListingComparisonRowKind kind,
+  ListingSection section,
+) {
+  return ListingComparisonRow(
+    key: kind.fixedKey!,
+    section: section,
+    kind: kind,
+  );
+}
+
 /// 五个分区的全部对比行，按分区和展示顺序排列。
 List<ListingComparisonRow> listingComparisonRowsIn(ListingSection section) {
   final rows = <ListingComparisonRow>[];
   if (section == ListingSection.costs) {
-    rows.add(
-      const ListingComparisonRow(
-        key: monthlyTotalCostRowKey,
-        section: ListingSection.costs,
-        kind: ListingComparisonRowKind.monthlyTotalCost,
-      ),
-    );
-    rows.add(
-      const ListingComparisonRow(
-        key: firstMonthTotalCostRowKey,
-        section: ListingSection.costs,
-        kind: ListingComparisonRowKind.firstMonthTotalCost,
-      ),
-    );
+    for (final kind in const [
+      ListingComparisonRowKind.monthlyTotalCost,
+      ListingComparisonRowKind.firstMonthTotalCost,
+    ]) {
+      rows.add(_fixedRow(kind, ListingSection.costs));
+    }
   }
   for (final entry in listingSectionEntries(section)) {
     switch (entry) {
@@ -87,54 +98,33 @@ List<ListingComparisonRow> listingComparisonRowsIn(ListingSection section) {
         }
       case ListingExtraFeesEntry():
         rows.add(
-          const ListingComparisonRow(
-            key: 'extraFees',
-            section: ListingSection.costs,
-            kind: ListingComparisonRowKind.extraFees,
-          ),
+          _fixedRow(ListingComparisonRowKind.extraFees, ListingSection.costs),
         );
       case ListingAppliancesEntry():
         rows.add(
-          const ListingComparisonRow(
-            key: 'appliances',
-            section: ListingSection.inspection,
-            kind: ListingComparisonRowKind.appliances,
+          _fixedRow(
+            ListingComparisonRowKind.appliances,
+            ListingSection.inspection,
           ),
         );
       case ListingProsEntry():
         rows.add(
-          const ListingComparisonRow(
-            key: 'pros',
-            section: ListingSection.media,
-            kind: ListingComparisonRowKind.pros,
-          ),
+          _fixedRow(ListingComparisonRowKind.pros, ListingSection.media),
         );
       case ListingConsEntry():
         rows.add(
-          const ListingComparisonRow(
-            key: 'cons',
-            section: ListingSection.media,
-            kind: ListingComparisonRowKind.cons,
-          ),
+          _fixedRow(ListingComparisonRowKind.cons, ListingSection.media),
         );
       case ListingMediaEntry():
         rows.add(
-          const ListingComparisonRow(
-            key: 'media',
-            section: ListingSection.media,
-            kind: ListingComparisonRowKind.media,
-          ),
+          _fixedRow(ListingComparisonRowKind.media, ListingSection.media),
         );
     }
   }
   if (section == ListingSection.overview) {
     // 房源来源不在 listingSectionEntries 里，像详情页和表单那样补在分区末尾。
     rows.add(
-      const ListingComparisonRow(
-        key: 'sources',
-        section: ListingSection.overview,
-        kind: ListingComparisonRowKind.sources,
-      ),
+      _fixedRow(ListingComparisonRowKind.sources, ListingSection.overview),
     );
   }
   return rows;
@@ -147,24 +137,11 @@ final List<ListingComparisonRow> listingComparisonRows = List.unmodifiable([
 ]);
 
 /// 这一行在这份草稿上是否未填（列表类先过滤空行；派生指标总有结果文案）。
+///
+/// 直接看归一化后的取值：空值或空清单算未填；媒体没有条目时取值也是空。
 bool comparisonRowIsEmpty(ListingComparisonRow row, ListingDraft draft) {
-  return switch (row.kind) {
-    ListingComparisonRowKind.field => _fieldIsEmpty(row.field!, draft),
-    ListingComparisonRowKind.sources => !draft.sources.any(
-      isListingSourceFilled,
-    ),
-    ListingComparisonRowKind.extraFees => !draft.extraFees.any(
-      isExtraFeeFilled,
-    ),
-    ListingComparisonRowKind.appliances => !draft.appliances.any(
-      isApplianceFilled,
-    ),
-    ListingComparisonRowKind.pros => !draft.pros.any(isShortSentenceFilled),
-    ListingComparisonRowKind.cons => !draft.cons.any(isShortSentenceFilled),
-    ListingComparisonRowKind.media => draft.media.isEmpty,
-    ListingComparisonRowKind.monthlyTotalCost => false,
-    ListingComparisonRowKind.firstMonthTotalCost => false,
-  };
+  final value = comparisonRowValue(row, draft);
+  return value == null || (value is List && value.isEmpty);
 }
 
 /// 这一行在所选房源之间是否有差异；一方未填也算不同。
@@ -228,11 +205,13 @@ Object? comparisonRowValue(ListingComparisonRow row, ListingDraft draft) {
       for (final item in draft.cons)
         if (isShortSentenceFilled(item)) item.trim(),
     ],
-    ListingComparisonRowKind.media => [
-      _mediaCount(draft, MediaKind.photo),
-      _mediaCount(draft, MediaKind.video),
-      _mediaCount(draft, MediaKind.floorPlan),
-    ],
+    ListingComparisonRowKind.media =>
+      draft.media.isEmpty
+          ? null
+          : [
+              for (final kind in MediaKind.values)
+                comparisonMediaCount(draft, kind),
+            ],
     ListingComparisonRowKind.monthlyTotalCost => _costValue(
       monthlyTotalCost(draft),
     ),
@@ -240,17 +219,6 @@ Object? comparisonRowValue(ListingComparisonRow row, ListingDraft draft) {
       firstMonthTotalCost(draft),
     ),
   };
-}
-
-bool _fieldIsEmpty(ListingFieldSpec field, ListingDraft draft) {
-  final value = field.read(draft);
-  if (value == null) {
-    return true;
-  }
-  if (value is String) {
-    return value.trim().isEmpty;
-  }
-  return false;
 }
 
 Object? _fieldValue(ListingFieldSpec field, ListingDraft draft) {
@@ -273,7 +241,8 @@ String? _trimmedOrNull(String? text) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
-int _mediaCount(ListingDraft draft, MediaKind kind) =>
+/// 对比表媒体行里某一种媒体的数量；界面显示与差异判定共用。
+int comparisonMediaCount(ListingDraft draft, MediaKind kind) =>
     draft.media.where((media) => media.kind == kind).length;
 
 List<Object?> _costValue(TotalCostResult result) {

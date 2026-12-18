@@ -1,7 +1,16 @@
 import 'package:roost/domain/listing_enums.dart';
 
-/// 每个字段最多保留的「最近用过的值」个数。
-const int recentFieldValueLimit = 5;
+/// 参与「最近用过的值」快捷选择的标量字段键（来源平台在来源行内单独处理）。
+const Set<String> recentFieldValueKeys = {
+  'depositMonths',
+  'paymentCycleMonths',
+  'waterBillingMethod',
+  'waterUnitPrice',
+  'electricityBillingMethod',
+  'electricityUnitPrice',
+  'agencyFeeType',
+  'agencyFeeValue',
+};
 
 /// 一条房源里参与快捷值抽取的字段快照。
 ///
@@ -34,7 +43,7 @@ class RecentListingValues {
 
 /// 录入表单的「最近用过的值」：从最近更新的房源里已经填过的值抽取而来。
 ///
-/// 每个列表都按最近使用的先后排列，已去重，最多 [recentFieldValueLimit] 个。
+/// 每个列表都按最近使用的先后排列，已去重，不设数量上限。
 class RecentFieldValues {
   const RecentFieldValues({
     this.depositMonths = const [],
@@ -81,7 +90,7 @@ class RecentFieldValues {
 /// 规则：
 /// - 房源按最近更新在前传入；同一房源内来源平台按来源顺序传入。
 /// - 每个字段独立抽取：从最近的房源开始，跳过没填的值，同一个值只保留第一次出现。
-/// - 每个字段最多保留 [recentFieldValueLimit] 个不同的值。
+/// - 不设数量上限：出现过的不同值都保留，按最近使用排序。
 /// - 来源平台去掉首尾空白后按字面比较去重；空白平台不算填过。
 RecentFieldValues extractRecentFieldValues(
   Iterable<RecentListingValues> listingsByRecency,
@@ -127,10 +136,8 @@ RecentFieldValues extractRecentFieldValues(
 }
 
 void _addRecent<T>(List<T> values, T? value) {
-  if (value == null || values.length >= recentFieldValueLimit) {
+  if (value == null || values.contains(value)) {
     return;
   }
-  if (!values.contains(value)) {
-    values.add(value);
-  }
+  values.add(value);
 }

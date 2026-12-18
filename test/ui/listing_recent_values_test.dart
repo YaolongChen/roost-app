@@ -257,4 +257,27 @@ void main() {
     expect(find.text('豆瓣'), findsOneWidget);
     expect(find.text('贝壳'), findsNothing);
   });
+
+  testWidgets('超过 5 个历史值时快捷值全部显示', (tester) async {
+    useTallView(tester);
+    final app = await pumpRoostApp(tester);
+    final repository = ListingRepository(app.database);
+    for (var i = 1; i <= 6; i++) {
+      await saveListingForTest(
+        tester,
+        repository,
+        ListingDraft(name: '历史$i', depositMonths: i),
+      );
+    }
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('新建房源'));
+    await tester.pumpAndSettle();
+    await enterField(tester, '名称', '新表单');
+    await expandSection(tester, '费用与租约条款');
+
+    for (var i = 1; i <= 6; i++) {
+      expect(find.byTooltip('最近用过的押金月数：$i'), findsOneWidget);
+    }
+  });
 }

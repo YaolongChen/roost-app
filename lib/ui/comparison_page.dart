@@ -246,9 +246,11 @@ class _ComparisonTable extends StatelessWidget {
 }
 
 String _comparisonRowLabel(BuildContext context, ListingComparisonRow row) {
-  return switch (row.key) {
-    monthlyTotalCostRowKey => context.t.listingDetail.monthlyTotalCost,
-    firstMonthTotalCostRowKey => context.t.listingDetail.firstMonthTotalCost,
+  return switch (row.kind) {
+    ListingComparisonRowKind.monthlyTotalCost =>
+      context.t.listingDetail.monthlyTotalCost,
+    ListingComparisonRowKind.firstMonthTotalCost =>
+      context.t.listingDetail.firstMonthTotalCost,
     _ => listingFieldLabel(row.key),
   };
 }
@@ -384,15 +386,9 @@ class _ComparisonCell extends StatelessWidget {
   }
 
   Widget _media(BuildContext context) {
-    final photos = draft.media
-        .where((item) => item.kind == MediaKind.photo)
-        .length;
-    final videos = draft.media
-        .where((item) => item.kind == MediaKind.video)
-        .length;
-    final floorPlans = draft.media
-        .where((item) => item.kind == MediaKind.floorPlan)
-        .length;
+    final photos = comparisonMediaCount(draft, MediaKind.photo);
+    final videos = comparisonMediaCount(draft, MediaKind.video);
+    final floorPlans = comparisonMediaCount(draft, MediaKind.floorPlan);
     final parts = <String>[
       if (photos > 0) context.t.comparison.photosCount(count: photos),
       if (videos > 0) context.t.comparison.videosCount(count: videos),

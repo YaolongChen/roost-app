@@ -129,4 +129,17 @@ void main() {
 
     expect((await repository.getRecentFieldValues()).depositMonths, [4, 2]);
   });
+
+  test('超过 5 个不同值时全部返回，按最近更新排序', () async {
+    for (var i = 1; i <= 7; i++) {
+      final id = await repository.saveListing(
+        ListingDraft(name: '房源$i', depositMonths: i),
+      );
+      await setUpdatedAt(id, DateTime(2026, 1, i));
+    }
+
+    final values = await repository.getRecentFieldValues();
+
+    expect(values.depositMonths, [7, 6, 5, 4, 3, 2, 1]);
+  });
 }

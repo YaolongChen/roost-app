@@ -84,6 +84,16 @@ abstract class BackupPayload with _$BackupPayload {
       _$BackupPayloadFromJson(json);
 }
 
+/// 备份清单的媒体路径集合：媒体行引用的原文件与缩略图。
+extension BackupPayloadMediaPaths on BackupPayload {
+  Set<String> get referencedMediaPaths => {
+    for (final item in media) ...[
+      item.relativePath,
+      if (item.thumbnailRelativePath != null) item.thumbnailRelativePath!,
+    ],
+  };
+}
+
 /// 房源主表的一行：全部标量字段原样保留。
 @freezed
 abstract class BackupListing with _$BackupListing {

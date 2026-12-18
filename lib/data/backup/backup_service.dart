@@ -64,12 +64,7 @@ class BackupPackage {
   final Map<String, Uint8List> mediaFiles;
 
   /// 清单里实际引用到的媒体相对路径：原文件与缩略图。
-  Set<String> get referencedMediaPaths => {
-    for (final item in payload.media) ...[
-      item.relativePath,
-      if (item.thumbnailRelativePath != null) item.thumbnailRelativePath!,
-    ],
-  };
+  Set<String> get referencedMediaPaths => payload.referencedMediaPaths;
 }
 
 /// 合并导入前提示的覆盖数量。
@@ -101,12 +96,7 @@ class BackupService {
       ArchiveFile.string(backupManifestEntryName, jsonEncode(payload.toJson())),
     );
 
-    final paths = <String>{
-      for (final item in payload.media) ...[
-        item.relativePath,
-        if (item.thumbnailRelativePath != null) item.thumbnailRelativePath!,
-      ],
-    }.toList()..sort();
+    final paths = payload.referencedMediaPaths.toList()..sort();
     for (final path in paths) {
       if (!_isSafeBackupMediaPath(path)) {
         throw BackupExportException('媒体路径不合法：$path');
@@ -442,33 +432,51 @@ class BackupService {
     final payload = package.payload;
     await _db.transaction(() async {
       await _clearAllTables();
-      for (final listing in payload.listings) {
-        await _db.into(_db.listings).insert(listing.toCompanion());
-      }
-      for (final item in payload.extraFees) {
-        await _db.into(_db.listingExtraFees).insert(item.toCompanion());
-      }
-      for (final item in payload.sources) {
-        await _db.into(_db.listingSources).insert(item.toCompanion());
-      }
-      for (final item in payload.appliances) {
-        await _db.into(_db.listingAppliances).insert(item.toCompanion());
-      }
-      for (final item in payload.pros) {
-        await _db.into(_db.listingPros).insert(item.toCompanion());
-      }
-      for (final item in payload.cons) {
-        await _db.into(_db.listingCons).insert(item.toCompanion());
-      }
-      for (final item in payload.media) {
-        await _db.into(_db.mediaItems).insert(item.toCompanion());
-      }
-      for (final group in payload.groups) {
-        await _db.into(_db.groups).insert(group.toCompanion());
-      }
-      for (final link in payload.listingGroups) {
-        await _db.into(_db.listingGroups).insert(link.toCompanion());
-      }
+      await _insertAll(
+        _db.listings,
+        payload.listings,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.listingExtraFees,
+        payload.extraFees,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.listingSources,
+        payload.sources,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.listingAppliances,
+        payload.appliances,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.listingPros,
+        payload.pros,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.listingCons,
+        payload.cons,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.mediaItems,
+        payload.media,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.groups,
+        payload.groups,
+        (item) => item.toCompanion(),
+      );
+      await _insertAll(
+        _db.listingGroups,
+        payload.listingGroups,
+        (item) => item.toCompanion(),
+      );
     });
     await _writeMediaFiles(package, clearFirst: true);
   }
@@ -492,16 +500,13 @@ class BackupService {
         for (final row in existingMediaRows)
           if (importedMediaIds.contains(row.id)) row.id,
       };
-      for (final row in existingMediaRows) {
-        if (overwrittenListingIds.contains(row.listingId) ||
-            overwrittenMediaIds.contains(row.id)) {
-          oldMediaPaths.add(row.relativePath);
-          final thumbnail = row.thumbnailRelativePath;
-          if (thumbnail != null) {
-            oldMediaPaths.add(thumbnail);
-          }
-        }
-      }
+      final oldMediaRows = [
+        for (final row in existingMediaRows)
+          if (overwrittenListingIds.contains(row.listingId) ||
+              overwrittenMediaIds.contains(row.id))
+            row,
+      ];
+      oldMediaPaths.addAll(_mediaPathsOf(oldMediaRows));
 
       // 1. 分组按名称合并：重名复用现有分组 id；新分组保留导入 id，id 冲突就分配新 id。
       final existingGroups = await _db.select(_db.groups).get();
@@ -580,111 +585,66 @@ class BackupService {
       }
 
       // 3. 写入房源主行与除媒体外的子清单：子表主键和未覆盖的现有行冲突时分配新 id。
-      for (final listing in payload.listings) {
-        await _db.into(_db.listings).insert(listing.toCompanion());
-      }
-
-      Future<Map<int, int>> planChildIds(
-        Future<Iterable<int>> Function() readExistingIds,
-        Iterable<int> importedIds,
-      ) async {
-        final existingIds = (await readExistingIds()).toSet();
-        final payloadIds = importedIds.toList();
-        var nextId = 0;
-        for (final id in existingIds) {
-          if (id > nextId) {
-            nextId = id;
-          }
-        }
-        for (final id in payloadIds) {
-          if (id > nextId) {
-            nextId = id;
-          }
-        }
-        final mapping = <int, int>{};
-        for (final id in payloadIds) {
-          if (existingIds.contains(id)) {
-            nextId += 1;
-            mapping[id] = nextId;
-          } else {
-            mapping[id] = id;
-          }
-        }
-        return mapping;
-      }
-
-      final extraFeeIds = await planChildIds(
-        () async => [
-          for (final row in await _db.select(_db.listingExtraFees).get())
-            row.id,
-        ],
-        payload.extraFees.map((item) => item.id),
+      await _insertAll(
+        _db.listings,
+        payload.listings,
+        (item) => item.toCompanion(),
       );
-      for (final item in payload.extraFees) {
-        await _db
-            .into(_db.listingExtraFees)
-            .insert(item.copyWith(id: extraFeeIds[item.id]!).toCompanion());
-      }
 
-      final sourceIds = await planChildIds(
-        () async => [
-          for (final row in await _db.select(_db.listingSources).get()) row.id,
-        ],
-        payload.sources.map((item) => item.id),
+      await _insertChildrenWithMappedIds(
+        _db.listingExtraFees,
+        payload.extraFees,
+        rowId: (row) => row.id,
+        itemId: (item) => item.id,
+        withId: (item, id) => item.copyWith(id: id),
+        toInsertable: (item) => item.toCompanion(),
       );
-      for (final item in payload.sources) {
-        await _db
-            .into(_db.listingSources)
-            .insert(item.copyWith(id: sourceIds[item.id]!).toCompanion());
-      }
-
-      final applianceIds = await planChildIds(
-        () async => [
-          for (final row in await _db.select(_db.listingAppliances).get())
-            row.id,
-        ],
-        payload.appliances.map((item) => item.id),
+      await _insertChildrenWithMappedIds(
+        _db.listingSources,
+        payload.sources,
+        rowId: (row) => row.id,
+        itemId: (item) => item.id,
+        withId: (item, id) => item.copyWith(id: id),
+        toInsertable: (item) => item.toCompanion(),
       );
-      for (final item in payload.appliances) {
-        await _db
-            .into(_db.listingAppliances)
-            .insert(item.copyWith(id: applianceIds[item.id]!).toCompanion());
-      }
-
-      final proIds = await planChildIds(
-        () async => [
-          for (final row in await _db.select(_db.listingPros).get()) row.id,
-        ],
-        payload.pros.map((item) => item.id),
+      await _insertChildrenWithMappedIds(
+        _db.listingAppliances,
+        payload.appliances,
+        rowId: (row) => row.id,
+        itemId: (item) => item.id,
+        withId: (item, id) => item.copyWith(id: id),
+        toInsertable: (item) => item.toCompanion(),
       );
-      for (final item in payload.pros) {
-        await _db
-            .into(_db.listingPros)
-            .insert(item.copyWith(id: proIds[item.id]!).toCompanion());
-      }
-
-      final conIds = await planChildIds(
-        () async => [
-          for (final row in await _db.select(_db.listingCons).get()) row.id,
-        ],
-        payload.cons.map((item) => item.id),
+      await _insertChildrenWithMappedIds(
+        _db.listingPros,
+        payload.pros,
+        rowId: (row) => row.id,
+        itemId: (item) => item.id,
+        withId: (item, id) => item.copyWith(id: id),
+        toInsertable: (item) => item.toCompanion(),
       );
-      for (final item in payload.cons) {
-        await _db
-            .into(_db.listingCons)
-            .insert(item.copyWith(id: conIds[item.id]!).toCompanion());
-      }
+      await _insertChildrenWithMappedIds(
+        _db.listingCons,
+        payload.cons,
+        rowId: (row) => row.id,
+        itemId: (item) => item.id,
+        withId: (item, id) => item.copyWith(id: id),
+        toInsertable: (item) => item.toCompanion(),
+      );
 
       // 媒体按 id 识别并覆盖：冲突的旧行已经删掉，直接按导入的 id 写回。
-      for (final item in payload.media) {
-        await _db.into(_db.mediaItems).insert(item.toCompanion());
-      }
+      await _insertAll(
+        _db.mediaItems,
+        payload.media,
+        (item) => item.toCompanion(),
+      );
 
       // 4. 关联关系改指到合并后的分组 id，去重并处理关联行主键冲突。
-      final linkIds = await planChildIds(
-        () async => [
-          for (final row in await _db.select(_db.listingGroups).get()) row.id,
-        ],
+      final existingLinkIds = {
+        for (final row in await _db.select(_db.listingGroups).get()) row.id,
+      };
+      final linkIds = _planChildIds(
+        existingLinkIds,
         payload.listingGroups.map((item) => item.id),
       );
       final insertedPairs = <(int, int)>{};
@@ -711,12 +671,7 @@ class BackupService {
     if (oldMediaPaths.isNotEmpty) {
       try {
         final remaining = await _db.select(_db.mediaItems).get();
-        final referenced = <String>{
-          for (final row in remaining) ...[
-            row.relativePath,
-            if (row.thumbnailRelativePath != null) row.thumbnailRelativePath!,
-          ],
-        };
+        final referenced = _mediaPathsOf(remaining);
         final importedPaths = package.referencedMediaPaths;
         final stale = oldMediaPaths
             .where(
@@ -743,6 +698,36 @@ class BackupService {
     await _db.delete(_db.listingExtraFees).go();
     await _db.delete(_db.listings).go();
     await _db.delete(_db.groups).go();
+  }
+
+  /// 按给定顺序逐行插入，保持事务内的写入顺序。
+  Future<void> _insertAll<T extends Table, D, Item>(
+    TableInfo<T, D> table,
+    Iterable<Item> items,
+    Insertable<D> Function(Item item) toInsertable,
+  ) async {
+    for (final item in items) {
+      await _db.into(table).insert(toInsertable(item));
+    }
+  }
+
+  /// 写入子表行：主键与未覆盖的现有行冲突时分配新 id。
+  Future<void> _insertChildrenWithMappedIds<T extends Table, D, Item>(
+    TableInfo<T, D> table,
+    List<Item> items, {
+    required int Function(D row) rowId,
+    required int Function(Item item) itemId,
+    required Item Function(Item item, int id) withId,
+    required Insertable<D> Function(Item item) toInsertable,
+  }) async {
+    final existingIds = {
+      for (final row in await _db.select(table).get()) rowId(row),
+    };
+    final idMap = _planChildIds(existingIds, items.map(itemId));
+    for (final item in items) {
+      final id = idMap[itemId(item)]!;
+      await _db.into(table).insert(toInsertable(withId(item, id)));
+    }
   }
 
   Future<void> _writeMediaFiles(
@@ -785,3 +770,37 @@ class BackupService {
     return _isSafeBackupMediaPath('$normalized/entry');
   }
 }
+
+/// 给导入的子表行规划 id：与现有行主键冲突的导入 id 分配更大的新 id。
+Map<int, int> _planChildIds(Set<int> existingIds, Iterable<int> importedIds) {
+  final payloadIds = importedIds.toList();
+  var nextId = 0;
+  for (final id in existingIds) {
+    if (id > nextId) {
+      nextId = id;
+    }
+  }
+  for (final id in payloadIds) {
+    if (id > nextId) {
+      nextId = id;
+    }
+  }
+  final mapping = <int, int>{};
+  for (final id in payloadIds) {
+    if (existingIds.contains(id)) {
+      nextId += 1;
+      mapping[id] = nextId;
+    } else {
+      mapping[id] = id;
+    }
+  }
+  return mapping;
+}
+
+/// 媒体行引用的相对路径集合：原文件与缩略图。
+Set<String> _mediaPathsOf(Iterable<MediaItem> rows) => {
+  for (final row in rows) ...[
+    row.relativePath,
+    if (row.thumbnailRelativePath != null) row.thumbnailRelativePath!,
+  ],
+};

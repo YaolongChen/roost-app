@@ -51,7 +51,7 @@ void main() {
     expect(values.sourcePlatforms, ['贝壳', '小红书', '豆瓣']);
   });
 
-  test('每个字段最多保留 5 个不同的最近用过的值', () {
+  test('不设数量上限：超过 5 个不同的值也全部按最近优先保留', () {
     final listings = [
       for (var i = 1; i <= 7; i++)
         RecentListingValues(depositMonths: i, sourcePlatforms: ['平台$i']),
@@ -59,8 +59,16 @@ void main() {
 
     final values = extractRecentFieldValues(listings);
 
-    expect(values.depositMonths, [1, 2, 3, 4, 5]);
-    expect(values.sourcePlatforms, ['平台1', '平台2', '平台3', '平台4', '平台5']);
+    expect(values.depositMonths, [1, 2, 3, 4, 5, 6, 7]);
+    expect(values.sourcePlatforms, [
+      '平台1',
+      '平台2',
+      '平台3',
+      '平台4',
+      '平台5',
+      '平台6',
+      '平台7',
+    ]);
   });
 
   test('没有历史值时所有快捷值为空', () {

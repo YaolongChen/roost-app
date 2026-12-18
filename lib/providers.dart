@@ -141,10 +141,7 @@ class CompareBasketNotifier extends Notifier<List<int>> {
   /// 勾选或取消一套房源；对比篮满时返回 false，不加入。
   bool toggle(int listingId) {
     if (state.contains(listingId)) {
-      state = [
-        for (final id in state)
-          if (id != listingId) id,
-      ];
+      remove(listingId);
       return true;
     }
     if (state.length >= comparisonBasketLimit) {

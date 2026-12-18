@@ -1,8 +1,14 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:material_ui/material_ui.dart' show Icons, MaterialApp;
+import 'package:roost/data/database/app_database.dart';
 import 'package:roost/data/repositories/listing_repository.dart';
 import 'package:roost/domain/listing_enums.dart';
 import 'package:roost/domain/listing_fields.dart';
+import 'package:roost/i18n/strings.g.dart';
+import 'package:roost/providers.dart';
+import 'package:roost/ui/comparison_page.dart';
 import 'package:roost/ui/listing_field_labels.dart';
 
 import '../support/roost_app_harness.dart';
@@ -433,4 +439,61 @@ void main() {
     expect(find.text('有 1 张户型草图'), findsOneWidget);
     expect(find.byIcon(Icons.image_outlined), findsNothing);
   });
+
+  testWidgets('对比页内少于 2 套时显示至少选 2 套', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = ListingRepository(database);
+    final id = await tester.runAsync(
+      () => repository.saveListing(ListingDraft(name: '唯一')),
+    );
+    await pumpComparisonPage(tester, database: database, listingIds: [id!]);
+
+    expect(find.text('至少选 2 套'), findsOneWidget);
+    expect(find.text('只看差异'), findsNothing);
+  });
+
+  testWidgets('对比页加载失败时显示加载失败', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await pumpComparisonPage(
+      tester,
+      database: database,
+      listingIds: const [1, 2],
+      repository: _FailingListingRepository(database),
+    );
+
+    expect(find.text('加载失败'), findsOneWidget);
+    expect(find.text('只看差异'), findsNothing);
+  });
+}
+
+Future<void> pumpComparisonPage(
+  WidgetTester tester, {
+  required AppDatabase database,
+  required List<int> listingIds,
+  ListingRepository? repository,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        if (repository != null)
+          listingRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: TranslationProvider(
+        child: MaterialApp(home: ComparisonPage(listingIds: listingIds)),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+class _FailingListingRepository extends ListingRepository {
+  _FailingListingRepository(super.db);
+
+  @override
+  Future<ListingDetail?> getListing(int id) async {
+    throw StateError('加载失败');
+  }
 }
