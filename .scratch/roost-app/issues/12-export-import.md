@@ -65,7 +65,7 @@
 **Category:** enhancement
 **State:** wontfix（已实现）
 
-代理核对：实现已提交在集成分支 `spec/roost-app`（PR #36），待合并（尚未合并进 master）。`flutter analyze --no-pub` 无问题；`flutter test --no-pub` 185 个用例全部通过（含 `test/data/backup_service_test.dart`、`test/ui/settings_backup_test.dart` 与 `test/data/media_file_store_test.dart` 的媒体存储用例）；`dart format --output=none --set-exit-if-changed lib test` 通过；`dart run slang`、`dart run build_runner build` 生成物无新增差异。验收项逐条核对：1）未勾选——导出 ZIP 内容、临时文件与分享适配器调用已由 widget 测试验证，但「能通过系统分享面板发出」未在真机/模拟器验证；2）整体覆盖导入后 9 张表数据、关联与媒体文件都与导出时一致通过；3）合并导入按 ID 覆盖、覆盖条数提示与分组重名合并通过；4）版本不兼容的导入包被拒绝并说明原因通过；5）数据层缝导出再导入的往返与合并冲突规则通过。实现与已核对项一致，按已实现关闭；验收项 1 因系统分享面板/文件选择器未实测保持未勾（见 Comments 的未验证项与代码审查后的补充）。
+代理核对：实现已随 PR #36 squash 合并进 master（`5902281`）；PR #36 的 `check` 通过（运行 50215579587，2 分 33 秒），合并后 master 的 CI 也通过（运行 50216013508，3 分 7 秒；CI 里的 Android 构建关掉，未构建 Android）。`flutter analyze --no-pub` 无问题；`flutter test --no-pub` 185 个用例全部通过（含 `test/data/backup_service_test.dart`、`test/ui/settings_backup_test.dart` 与 `test/data/media_file_store_test.dart` 的媒体存储用例）；`dart format --output=none --set-exit-if-changed lib test` 通过；`dart run slang`、`dart run build_runner build` 生成物无新增差异。验收项逐条核对：1）未勾选——导出 ZIP 内容、临时文件与分享适配器调用已由 widget 测试验证，但「能通过系统分享面板发出」未在真机/模拟器验证；2）整体覆盖导入后 9 张表数据、关联与媒体文件都与导出时一致通过；3）合并导入按 ID 覆盖、覆盖条数提示与分组重名合并通过；4）版本不兼容的导入包被拒绝并说明原因通过；5）数据层缝导出再导入的往返与合并冲突规则通过。实现与已核对项一致，按已实现关闭；验收项 1 因系统分享面板/文件选择器未实测保持未勾（见 Comments 的未验证项与代码审查后的补充）。
 
 实现位置：
 
